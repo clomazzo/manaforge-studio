@@ -5,13 +5,14 @@ const FX = n => fileURLToPath(new URL(`./fixtures/${n}`, import.meta.url));
 
 test.beforeEach(async ({page}) => { await mockNetwork(page); });
 
+async function go(page, hash) { await page.goto('/index.html#' + hash); await page.waitForSelector('html[data-ready="1"]'); }
 async function openDetails(page) { await page.evaluate(() => document.querySelectorAll('#edForm details').forEach(d => d.open = true)); }
 async function setField(page, sel, value) { await page.evaluate(([s, v]) => { const el = document.querySelector(s); el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); }, [sel, value]); }
 const canvasInk = page => page.evaluate(() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 400) if (d[i] + d[i + 1] + d[i + 2] > 60) n++; return n; });
 
 test('editor: ogni impaginazione e stile si disegna senza errori', async ({page}) => {
   const errs = trackErrors(page);
-  await page.goto('/index.html#editor');
+  await go(page, 'editor');
   const layouts = await page.$$eval('[data-k=layout] option', o => o.map(x => x.value));
   expect(layouts.length).toBeGreaterThanOrEqual(7);
   for (const st of ['modern', 'classic', 'minimal']) for (const l of layouts) {
@@ -24,7 +25,7 @@ test('editor: ogni impaginazione e stile si disegna senza errori', async ({page}
 
 test('editor: salva la carta, esporta il PNG e la mette in lista', async ({page}) => {
   const errs = trackErrors(page);
-  await page.goto('/index.html#editor');
+  await go(page, 'editor');
   await page.setInputFiles('#artFile', FX('art.jpg'));
   await page.click('#eSave');
   await expect(page.locator('#edState')).toHaveText(/Salvata/);
@@ -38,7 +39,7 @@ test('editor: salva la carta, esporta il PNG e la mette in lista', async ({page}
 
 test('scryfall: ricerca, pedine, popup delle stampe e aggiunta', async ({page}) => {
   const errs = trackErrors(page);
-  await page.goto('/index.html#scryfall');
+  await go(page, 'scryfall');
   await page.fill('#sfQ', 'bolt'); await page.click('#sfForm button.pri');
   await expect(page.locator('#sfGrid .tile')).toHaveCount(4);
   await page.locator('#sfGrid .tile').first().hover(); await page.click('#sfGrid [data-add="0"]');
@@ -54,7 +55,7 @@ test('scryfall: ricerca, pedine, popup delle stampe e aggiunta', async ({page}) 
 });
 
 test('scryfall: import di una decklist', async ({page}) => {
-  await page.goto('/index.html#scryfall');
+  await go(page, 'scryfall');
   await page.click('#deckBtn');
   await page.fill('.mdl textarea', '4 Lightning Bolt\n1 Jace, Test Mage (TST) 002\n2 Nonexistent Card\nSideboard\n1 Delver of Secrets');
   await page.click('.mdl button.pri');
@@ -64,7 +65,7 @@ test('scryfall: import di una decklist', async ({page}) => {
 
 test('stampa: fogli, PDF e pagina di stampa', async ({page}) => {
   const errs = trackErrors(page);
-  await page.goto('/index.html#scryfall');
+  await go(page, 'scryfall');
   await page.click('#deckBtn'); await page.fill('.mdl textarea', '9 Lightning Bolt\n1 Delver of Secrets'); await page.click('.mdl button.pri');
   await expect(page.locator('.mdl [data-r]')).toContainText('Aggiunte 10');
   await page.click('.mdl .x');
@@ -80,7 +81,7 @@ test('stampa: fogli, PDF e pagina di stampa', async ({page}) => {
 
 test('community: repository, ricerca, editor e pacchetto', async ({page}) => {
   const errs = trackErrors(page);
-  await page.goto('/index.html#editor'); await page.click('#eSave');
+  await go(page, 'editor'); await page.click('#eSave');
   await page.click('nav a[data-v=community]');
   await page.fill('#rpUrl', 'https://repo.example/community/repo.json'); await page.click('#rpForm button');
   await expect(page.locator('#cmGrid .tile')).toHaveCount(2);
@@ -97,7 +98,7 @@ test('community: repository, ricerca, editor e pacchetto', async ({page}) => {
 
 test('preset: livelli condizionati e posizioni', async ({page}) => {
   const errs = trackErrors(page);
-  await page.goto('/index.html#editor'); await openDetails(page);
+  await go(page, 'editor'); await openDetails(page);
   await page.click('#psNew');
   await page.setInputFiles('#psAdd', [FX('frame-red.png'), FX('frame-blue.png'), FX('crown_legend.png')]);
   await expect(page.locator('.lay')).toHaveCount(3);
@@ -110,7 +111,7 @@ test('preset: livelli condizionati e posizioni', async ({page}) => {
 });
 
 test('collezione: proxy da immagine', async ({page}) => {
-  await page.goto('/index.html#collezione');
+  await go(page, 'collezione');
   await page.fill('#impUrl', 'https://cors.example/card.png');
   await expect(page.locator('#impPrev img')).toHaveCount(1);
   await page.fill('#impName', 'Carta importata'); await page.click('#impForm button.pri');
@@ -118,7 +119,7 @@ test('collezione: proxy da immagine', async ({page}) => {
 });
 
 test('editor: annulla e ripristina', async ({page}) => {
-  await page.goto('/index.html#editor');
+  await go(page, 'editor');
   await setField(page, '[data-k=name]', 'Primo nome'); await page.waitForTimeout(500);
   await setField(page, '[data-k=name]', 'Secondo nome'); await page.waitForTimeout(500);
   await page.click('#eUndo'); await expect(page.locator('[data-k=name]')).toHaveValue('Primo nome');
@@ -130,7 +131,7 @@ test('editor: annulla e ripristina', async ({page}) => {
 
 test('scryfall: lingua preferita, pedine collegate e strumenti della lista', async ({page}) => {
   const errs = trackErrors(page);
-  await page.goto('/index.html#scryfall');
+  await go(page, 'scryfall');
   await page.selectOption('#sfLang', 'it');
   await page.fill('#sfQ', 'bolt'); await page.click('#sfForm button.pri');
   await expect(page.locator('#sfGrid .tile')).toHaveCount(1);
@@ -151,4 +152,45 @@ test('scryfall: lingua preferita, pedine collegate e strumenti della lista', asy
   const txt = await (await dl).path().then(p => import('node:fs').then(fs => fs.readFileSync(p, 'utf8')));
   expect(txt).toContain('4 Lightning Bolt (TST) 011');
   expect(errs).toEqual([]);
+});
+
+test('stampa: fronte/retro specchiato, retro comune e bifronti', async ({page}) => {
+  const errs = trackErrors(page);
+  await go(page, 'scryfall');
+  await page.click('#deckBtn'); await page.fill('.mdl textarea', '2 Lightning Bolt\n1 Delver of Secrets'); await page.click('.mdl button.pri');
+  await expect(page.locator('.mdl [data-r]')).toContainText('Aggiunte 3'); await page.click('.mdl .x');
+  await page.click('nav a[data-v=stampa]');
+  await expect(page.locator('#prSum')).toContainText('4 carte');            // bifronte = 2 carte separate
+  await page.check('[data-p=duplex]');
+  await expect(page.locator('#prSum')).toContainText('3 carte');            // il retro va dietro
+  await page.setInputFiles('#backFile', FX('art.jpg'));
+  await expect(page.locator('#backPrev img')).toHaveCount(1);
+  await expect(page.locator('#prPrev .sheet')).toHaveCount(2);              // fronte + retro
+  const pos = await page.evaluate(() => [...document.querySelectorAll('#prPrev .sheet')].map(s => [...s.querySelectorAll('img')].map(i => parseFloat(i.style.left).toFixed(1))));
+  expect(pos[1][0]).toBe(pos[0][2]);                                       // prima carta: retro specchiato in terza colonna
+  const dl = page.waitForEvent('download'); await page.click('#prPdf'); expect((await dl).suggestedFilename()).toMatch(/\.pdf$/);
+  await page.evaluate(() => document.querySelectorAll('#prForm details').forEach(d => d.open = true));
+  const dz = page.waitForEvent('download'); await page.click('#typoGo');
+  const zip = await (await dz).path();
+  const {execFileSync} = await import('node:child_process');
+  const names = execFileSync('python3', ['-c', 'import sys,zipfile,struct;z=zipfile.ZipFile(sys.argv[1]);print("\\n".join(n+" "+(str(struct.unpack(">II",z.read(n)[16:24])) if n.endswith(".png") else "") for n in z.namelist()))', zip]).toString();
+  expect(names).toContain('(822, 1122)');
+  expect(names).toContain(' - retro');
+  expect(names).toContain('retro comune');
+  expect(errs).toEqual([]);
+});
+
+test('editor: retro personale collegato', async ({page}) => {
+  await go(page, 'editor');
+  await setField(page, '[data-k=name]', 'Retro magico'); await page.click('#eSave');
+  await page.click('#eNew');
+  await setField(page, '[data-k=name]', 'Fronte magico'); await page.click('#eSave');
+  await page.evaluate(() => document.querySelectorAll('#edForm details').forEach(d => d.open = true));
+  const backId = await page.$eval('#backSel', s => [...s.options].find(o => o.text === 'Retro magico').value);
+  await page.selectOption('#backSel', backId); await page.click('#eSave'); await page.click('#eAdd');
+  await page.click('nav a[data-v=stampa]');
+  await expect(page.locator('#prSum')).toContainText('2 carte');
+  await page.check('[data-p=duplex]');
+  await expect(page.locator('#prSum')).toContainText('1 carte');
+  await expect(page.locator('#prPrev .sheet')).toHaveCount(2);
 });
