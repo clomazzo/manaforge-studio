@@ -43,9 +43,10 @@ async function openArtSwap(c,face=0){
         <div class="row">${['x','y','w','h'].map(k=>`<label class="f" style="flex:1;min-width:60px"><span>${{x:'X',y:'Y',w:T('Larghezza'),h:T('Altezza')}[k]}</span><input class="in" type="number" data-r="${k}"></label>`).join('')}</div>
         <div class="row"><button type="button" class="btn sm" data-grow="-2">−2 px</button><button type="button" class="btn sm" data-grow="2">+2 px</button><button type="button" class="btn sm ghost" data-redo>${esc(T('Rileva di nuovo'))}</button></div>
         <p class="mute small" style="margin:0">${esc(T('Sulle carte senza bordo o full-art l\'illustrazione passa sotto il testo: restringi l\'area alla parte sopra la riga del tipo.'))}</p></div></details>
+      ${isVeilFrame(c)?`<p class="note small" style="margin:0">${esc(T('Questa carta ha la cornice trasparente: la vecchia illustrazione si vede anche sotto la cornice e il testo, e dall\'immagine non si può separare. Per un risultato pulito usa «Rifalla nell\'editor»: ricostruisco la carta con i suoi testi e una cornice trasparente, con la tua illustrazione sotto.'))}</p>`:''}
       <button type="button" class="btn sm ghost" data-orig>${esc(T('Tieni premuto per vedere l\'originale'))}</button>
       <div class="row" style="margin-top:auto"><select class="in sm listSel" style="width:auto"></select><input type="number" class="in sm" value="1" min="1" max="99" data-q aria-label="${esc(T('Quantità'))}" style="width:64px"></div>
-      <div class="row"><button type="button" class="btn pri" data-add disabled>${esc(T('Aggiungi alla lista'))}</button><button type="button" class="btn ghost" data-dl disabled>${esc(T('Scarica immagine'))}</button></div>
+      <div class="row"><button type="button" class="btn pri" data-add disabled>${esc(T('Aggiungi alla lista'))}</button><button type="button" class="btn ghost" data-ed disabled title="${esc(T('Ricostruisce la carta nell\'editor di ManaForge, con i suoi testi e la nuova illustrazione'))}">${esc(T('Rifalla nell\'editor'))}</button><button type="button" class="btn ghost" data-dl disabled>${esc(T('Scarica immagine'))}</button></div>
     </div></div>`,{wide:'x',onClose:()=>document.removeEventListener('paste',onPaste)});
   fillListSelects(m.el);
   const cv=$('[data-cv]',m.el),x=cv.getContext('2d'),stEl=$('[data-st]',m.el);
@@ -56,7 +57,7 @@ async function openArtSwap(c,face=0){
     if(r&&(st.area||!st.art)&&!st.orig){x.save();x.setLineDash([10,6]);x.lineWidth=3;x.strokeStyle='#ffd23f';x.strokeRect(r.x+1.5,r.y+1.5,r.w-3,r.h-3);
       if(st.area){x.setLineDash([]);x.fillStyle='#ffd23f';for(const [hx,hy] of [[0,0],[1,0],[0,1],[1,1]])x.fillRect(r.x+hx*r.w-9,r.y+hy*r.h-9,18,18);}x.restore();}};
   const syncInputs=()=>{for(const k of ['x','y','w','h'])$(`[data-r=${k}]`,m.el).value=Math.round(st.rect?.[k]??0);};
-  const ready=()=>{const ok=!!(st.card&&st.rect&&st.art);$('[data-add]',m.el).disabled=!ok;$('[data-dl]',m.el).disabled=!ok;};
+  const ready=()=>{const ok=!!(st.card&&st.rect&&st.art);$('[data-add]',m.el).disabled=!ok;$('[data-dl]',m.el).disabled=!ok;$('[data-ed]',m.el).disabled=!st.art;};
   async function loadFace(){st.card=null;stEl.textContent=T('Carico la carta…');ready();const f=faces[st.face];
     try{st.card=await loadImg(f.png);}catch(e){stEl.textContent=T('Non riesco a scaricare l\'immagine della carta da Scryfall.');return;}
     cv.width=st.card.naturalWidth;cv.height=st.card.naturalHeight;draw();await detect();}
@@ -65,7 +66,7 @@ async function openArtSwap(c,face=0){
     if(r)stEl.textContent=T('Area trovata automaticamente (affidabilità {}%). Se serve, correggila in «Area da sostituire».',Math.round(score*100));
     else{r=defaultArtRect(c,st.card.naturalWidth,st.card.naturalHeight);stEl.textContent=T('Non ho trovato l\'area con certezza: ne ho messa una tipica, controllala in «Area da sostituire».');m.el.querySelector('details').open=true;}
     st.rect=r;syncInputs();ready();draw();}
-  async function setArt(src){try{st.art=await loadImg(src);st.z=1;st.ox=st.oy=.5;$('[data-zoom]',m.el).value=1;ready();draw();}catch(e){toast(T('Non riesco a caricare l\'immagine'),'bad');}}
+  async function setArt(src){try{st.art=await loadImg(src);st.src=src;st.z=1;st.ox=st.oy=.5;$('[data-zoom]',m.el).value=1;ready();draw();}catch(e){toast(T('Non riesco a caricare l\'immagine'),'bad');}}
   function onPaste(e){const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(!it)return;e.preventDefault();readFile(it.getAsFile()).then(setArt);}
   document.addEventListener('paste',onPaste);
   $('[data-file]',m.el).onchange=async e=>{const f=e.target.files[0];if(f)setArt(await readFile(f));e.target.value='';};
@@ -99,4 +100,9 @@ async function openArtSwap(c,face=0){
   $('[data-add]',m.el).onclick=async()=>{let u;try{u=result();}catch(e){return toast(T('Esportazione bloccata da un\'immagine presa da un link (CORS). Caricala come file.'),'bad');}
     const fs=faces.map((f,i)=>i===st.face?{name:f.name,png:u,normal:u}:{name:f.name,png:f.png,normal:f.normal});
     await addToList($('.listSel',m.el).value,{kind:'img',imgId:uid(),name:nm(),faces:fs},Math.max(1,parseInt($('[data-q]',m.el).value)||1));};
+  $('[data-ed]',m.el).onclick=async()=>{if(dirty&&!(await confirmBox(T('Scartare le modifiche nell\'editor?'))))return;
+    let art=st.src;if(/^https?:/.test(art)){try{art=await urlToData(art);}catch(e){}}
+    const src=c.card_faces&&st.face>0&&c.card_faces[st.face]?{...c,...c.card_faces[st.face],card_faces:null,image_uris:null}:c;
+    m.close();toast(T('Importo nell\'editor…'));C=await sfToCard({...src,image_uris:null,card_faces:src.card_faces?src.card_faces.map(f=>({...f,image_uris:null})):src.card_faces});C.art=art;C.artZoom=1;C.artX=0;C.artY=0;
+    dirty=true;fillForm();histReset();requestRender();saveDraft();go('editor');};
   loadFace();}

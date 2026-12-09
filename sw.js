@@ -1,5 +1,5 @@
 // ManaForge Studio — service worker: app disponibile offline e immagini di Scryfall in cache.
-const VERSION = 'mfs-1.3.0';
+const VERSION = 'mfs-1.3.1';
 const IMG = 'mfs-img', FONT = 'mfs-font', MAX_IMG = 2000;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './css/app.css', './js/00-i18n.js', './js/01-util.js', './js/02-store.js', './js/03-model.js', './js/04-render.js', './js/05-editor.js', './js/06-scryfall.js', './js/07-community.js', './js/08-lists.js', './js/09-print.js', './js/10-sync.js', './js/11-app.js', './js/12-deck.js', './js/13-sets.js', './js/14-artswap.js', './vendor/jspdf.umd.min.js', './vendor/qrcode.js', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-32.png', './icons/card-back.jpg'];
 

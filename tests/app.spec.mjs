@@ -409,5 +409,11 @@ test('scryfall: sostituisci solo l\'illustrazione', async ({page}) => {
   const e = await page.evaluate(() => { const l = curList(); const e = l.entries.at(-1); return {kind: e.kind, name: e.name, png: e.faces[0].png.slice(0, 23)}; });
   expect(e).toEqual({kind: 'img', name: 'Lightning Bolt (illustrazione sostituita)', png: 'data:image/jpeg;base64,'});
   expect(px[1]).not.toEqual(px[0]);
+  // cornici trasparenti (devoid, Eldrazi incolori): si ricostruisce la carta nell'editor con la nuova illustrazione
+  await page.click('.mdl [data-ed]');
+  await expect(page.locator('#v-editor')).toBeVisible();
+  await expect(page.locator('[data-k=name]')).toHaveValue('Lightning Bolt');
+  expect(await page.evaluate(() => C.art.slice(0, 11))).toBe('data:image/');
+  expect(await page.evaluate(() => [isVeilFrame({keywords: ['Devoid'], colors: ['B']}), isVeilFrame({colors: [], type_line: 'Legendary Creature — Eldrazi', set: 'bfz'}), isVeilFrame({colors: ['R'], type_line: 'Instant', set: 'bfz'})])).toEqual([true, true, false]);
   expect(errs).toEqual([]);
 });

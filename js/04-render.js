@@ -257,6 +257,12 @@ function drawBox(x,c,b,P,alpha=1,palsOverride){
   x.save();x.beginPath();x.rect(b.x,b.y,b.w,b.h);x.clip();x.globalCompositeOperation='multiply';x.globalAlpha=alpha*.5;x.drawImage(paper(),0,0);x.restore();
   if(alpha>=1)innerShadow(x,b,12,.22);
   x.restore();}
+/* devoid: un velo traslucido su tutta la carta, che sfuma verso la finestra dell'illustrazione */
+function drawVeil(x,c,g,P){const I=g.inner,a=g.art,v=document.createElement('canvas');v.width=CW;v.height=CH;const y=v.getContext('2d');
+  if(c.style==='minimal'){y.fillStyle=paint(y,P.pals,'base',I.x,I.w);y.fillRect(0,0,CW,CH);}else y.drawImage(frameMat(P,c),0,0);
+  const sh=y.createLinearGradient(0,I.y,0,I.y+I.h);sh.addColorStop(0,'rgba(255,255,255,.18)');sh.addColorStop(1,'rgba(0,0,0,.25)');y.fillStyle=sh;y.fillRect(0,0,CW,CH);
+  y.globalCompositeOperation='destination-out';y.fillStyle='#000';y.filter='blur(22px)';y.fillRect(a.x+14,a.y+10,a.w-28,a.h-20);y.filter='none';
+  x.save();x.beginPath();x.rect(I.x,I.y,I.w,I.h);x.clip();x.globalAlpha=.62;x.drawImage(v,0,0);x.globalAlpha=1;innerShadow(x,I,26,.5);x.restore();}
 function drawCrown(x,c,g,P){
   if(c.style==='minimal'){x.save();x.fillStyle=trimCol(P,c);x.fillRect(g.title.x,g.title.y-14,g.title.w,6);x.restore();return;}
   const t=g.title,col=trimCol(P,c),mid=t.x+t.w/2,bot=t.y+t.h*.5;
@@ -429,11 +435,11 @@ function renderCard(x,c,preview){
   const ink=c.ov.ink||'#111';
   let tInk=c.ov.title||'#111';
   if(st==='classic'&&!c.ov.title)tInk=lum(P.pals[0].base)>.6?'#111':'#fff';
-  const barA=full?.9:1,boxA=full||L==='planeswalker'?+c.boxAlpha:1;
+  const barA=full?.9:c.devoid?.92:1,boxA=full||L==='planeswalker'?+c.boxAlpha:c.devoid?.8:1;
   if(replace){drawArt(x,c,g.art,preview);if(c.overlay){const o=getImg(c.overlay);if(o)x.drawImage(o,0,0,CW,CH);}if(usePos)drawLayers(x,c,P.keys);}
   else{
     if(full)drawArt(x,c,g.art,preview);
-    else if(c.devoid){drawArt(x,c,g.inner,preview);drawBody(x,c,g,P,g.art,.42);}
+    else if(c.devoid){drawArt(x,c,g.inner,preview);drawVeil(x,c,g,P);}
     else{drawBody(x,c,g,P,null);drawArt(x,c,g.art,preview);}
     if(!full&&!c.devoid&&L!=='extended')drawArtFrame(x,c,g.art,P);
     if(c.legendary)drawCrown(x,c,g,P);

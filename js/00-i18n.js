@@ -708,7 +708,10 @@ const I18N={
 "Non ho trovato l'area con certezza: ne ho messa una tipica, controllala in «Area da sostituire».":"I couldn't find the area reliably: I used a typical one, check it in “Area to replace”.",
 "Non riesco a caricare l'immagine":"I can't load the image",
 "{} (illustrazione sostituita)":"{} (new art)",
-"Esportazione bloccata da un'immagine presa da un link (CORS). Caricala come file.":"Export blocked by an image taken from a link (CORS). Upload it as a file."
+"Esportazione bloccata da un'immagine presa da un link (CORS). Caricala come file.":"Export blocked by an image taken from a link (CORS). Upload it as a file.",
+"Questa carta ha la cornice trasparente: la vecchia illustrazione si vede anche sotto la cornice e il testo, e dall'immagine non si può separare. Per un risultato pulito usa «Rifalla nell'editor»: ricostruisco la carta con i suoi testi e una cornice trasparente, con la tua illustrazione sotto.":"This card has a transparent frame: the old art shows under the frame and the text too, and it can't be separated from the image. For a clean result use “Rebuild in the editor”: I rebuild the card with its texts and a transparent frame, with your art underneath.",
+"Ricostruisce la carta nell'editor di ManaForge, con i suoi testi e la nuova illustrazione":"Rebuilds the card in the ManaForge editor, with its texts and the new art",
+"Rifalla nell'editor":"Rebuild in the editor"
 };
 const I18N_N=new Map(),I18N_P=[];
 const _n=s=>String(s).replace(/\s+/g,' ').trim();

@@ -77,12 +77,14 @@ async function openPrints(c,parent){
   g.onclick=e=>{const q=e.target.closest('[data-qa]');if(q){addToList(curList().id,sfEntry(all[+q.dataset.qa]));return;}
     const b=e.target.closest('[data-pick]');if(b){const p=all[+b.dataset.pick];m.close();parent&&parent.close();openSF(p);}};
   await load(c.prints_search_uri.replace('unique=prints','unique=prints&include_multilingual=true'));}
+/* cornice trasparente: devoid e gli Eldrazi incolori di Battaglia per Zendikar / Giuramento dei Guardiani */
+const isVeilFrame=card=>(card.frame_effects||[]).includes('devoid')||(card.keywords||[]).includes('Devoid')||(!(card.colors||card.card_faces?.[0]?.colors||[]).length&&/eldrazi/i.test(card.type_line||'')&&/^p?(bfz|ogw)$/.test(card.set||''));
 async function sfToCard(card){
   const c=DEF(),f0=card.card_faces?.[0],main=card.card_faces?f0:card,txt=o=>o.printed_text||o.oracle_text||'';
   c.name=main.printed_name||main.name;c.cost=main.mana_cost||'';c.type=main.printed_type_line||main.type_line||'';const tx=txt(main);
   c.flavor=main.flavor_text||'';c.pt=main.power!=null?`${main.power}/${main.toughness}`:'';c.loyalty=main.loyalty||'';
   c.colors=(main.colors||card.colors||[]).filter(k=>'WUBRG'.includes(k));c.rarity=RAR[card.rarity]?card.rarity:'special';c.setCode=card.set||'';c.collector=card.collector_number||'';c.artist=card.artist||'';c.lang=(card.lang||'en').toUpperCase();
-  c.legendary=/legendary|leggendari/i.test(c.type);c.rules=tx;c.art='';
+  c.legendary=/legendary|leggendari/i.test(c.type);c.rules=tx;c.art='';c.devoid=isVeilFrame(card);
   if(/planeswalker/i.test(c.type)){c.layout='planeswalker';c.abilities=tx.split('\n').filter(Boolean).map(l=>{const m=l.match(/^([+−-]?[\dX]+)\s*:\s*(.*)$/);return m?{cost:m[1].replace('-','−'),text:m[2]}:{cost:'',text:l};});}
   else if(card.layout==='saga'||/\bsaga\b/i.test(c.type)){c.layout='saga';const ls=tx.split('\n').filter(Boolean);if(ls[0]?.startsWith('('))c.sagaRem=ls.shift();c.chapters=ls.map(l=>{const m=l.match(/^([IVX]+(?:\s*,\s*[IVX]+)*)\s*[—–-]\s*(.*)$/);return m?{n:m[1],text:m[2]}:{n:'',text:l};});}
   else if(/token/.test(card.layout))c.layout='token';
