@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ManaForge Studio — carte e proxy Magic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans+SC:wght@700;800&family=Cinzel:wght@500;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400;1,600&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;600;700&family=Marcellus+SC&family=Spectral+SC:wght@600;700&display=swap" rel="stylesheet">
+<style id="pageStyle"></style>
+<style>
+:root{--bg:#121417;--panel:#1b1e22;--panel2:#23272c;--line:#30353c;--ink:#ece8df;--mute:#99a0a8;--acc:#d4a944;--acc2:#f0cf7a;--bad:#e2654f;--ok:#62b57d;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:10px 20px;background:#0d0f11;border-bottom:1px solid var(--line)}
+.logo{font:700 22px/1 Cinzel,serif;letter-spacing:.05em;color:var(--acc2)}
+.logo small{font:500 11px Inter,sans-serif;color:var(--mute);letter-spacing:0;margin-left:8px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{padding:8px 14px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:600}
+nav a:hover{color:var(--ink);background:var(--panel)}
+nav a.on{color:#1a1408;background:var(--acc)}
+.view{display:none;padding:18px 20px 60px}
+.view.on{display:block}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.end{justify-content:flex-end}.row.center{justify-content:center}
+.grow{flex:1 1 200px}
+.mute{color:var(--mute)}.small{font-size:12px}
+.in{background:#111316;border:1px solid var(--line);border-radius:7px;padding:8px 10px;width:100%;min-height:38px}
+.in:focus,.btn:focus-visible,nav a:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+textarea.in{resize:vertical;line-height:1.4}
+select.in{width:auto}
+.in.sm{width:74px;min-height:34px;padding:6px 8px}
+.btn{display:inline-flex;align-items:center;gap:6px;justify-content:center;min-height:38px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-weight:600;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:#4a5059;background:#2b3036}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1a1408}
+.btn.pri:hover{background:var(--acc2)}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:32px;padding:4px 10px;font-size:13px}
+.btn:disabled,.ib:disabled{opacity:.35;cursor:default;pointer-events:none}
+.btn.bad{color:var(--bad)}
+.ib{width:30px;height:30px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;flex:none}
+.ib:hover{border-color:var(--acc)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+h2{font:700 18px/1.2 Cinzel,serif;margin:0;color:var(--acc2)}
+h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:100;display:grid;gap:8px;max-width:min(420px,calc(100vw - 32px))}
+.toast{background:#2a2f35;border:1px solid var(--line);border-left:4px solid var(--acc);padding:10px 14px;border-radius:8px;box-shadow:0 8px 24px #0008}
+.toast.bad{border-left-color:var(--bad)}.toast.ok{border-left-color:var(--ok)}
+.ov{position:fixed;inset:0;background:#000a;z-index:80;display:grid;place-items:center;padding:16px}
+.mdl{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto}
+.mdl.wide{width:min(980px,100%)}
+.mdl .x{position:absolute;right:10px;top:8px;background:none;border:0;font-size:26px;color:var(--mute);cursor:pointer}
+.mdl form{display:grid;gap:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">ManaForge Studio<small>carte Magic &amp; proxy · versione 3</small></div>
+  <nav>
+    <a href="#editor" data-v="editor">Editor</a>
+    <a href="#scryfall" data-v="scryfall">Database Scryfall</a>
+    <a href="#collezione" data-v="collezione">Collezione e liste</a>
+    <a href="#stampa" data-v="stampa">Stampa proxy</a>
+  </nav>
+</header>
+
+<!-- ================= EDITOR ================= -->
+<style>
+.ed{display:grid;grid-template-columns:minmax(0,470px) minmax(0,1fr);gap:22px;align-items:start}
+.ctl{display:grid;gap:10px}
+.ctl details{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.ctl summary{cursor:pointer;padding:12px 14px;font:700 15px Cinzel,serif;color:var(--acc2);list-style:none;display:flex;justify-content:space-between}
+.ctl summary::after{content:"+";color:var(--mute)}
+.ctl details[open] summary::after{content:"–"}
+.ctl .bd{padding:0 14px 14px;display:grid;gap:10px}
+.f{display:grid;gap:4px}
+.f>span{font-size:12px;color:var(--mute);font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.chk{display:flex;gap:8px;align-items:center;cursor:pointer;min-height:30px}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.chip b{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:2px solid var(--line);font:700 15px Inter;color:#222;opacity:.45}
+.chip input:checked+b{opacity:1;border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
+.chip input:focus-visible+b{outline:2px solid var(--acc)}
+.syms{display:flex;flex-wrap:wrap;gap:4px}
+.syms button{min-width:34px;height:30px;border-radius:6px;border:1px solid var(--line);background:#111316;cursor:pointer;font:600 12px Inter}
+.syms button:hover{border-color:var(--acc)}
+.rng{display:grid;grid-template-columns:1fr 52px;gap:8px;align-items:center}
+.rng input{accent-color:var(--acc)}
+.rng output{font-size:12px;color:var(--mute);text-align:right}
+.dyn{display:grid;grid-template-columns:70px 1fr 30px;gap:6px;align-items:start}
+.ovr{display:grid;grid-template-columns:1fr 46px 60px;gap:8px;align-items:center}
+.ovr input[type=color]{width:46px;height:32px;border:1px solid var(--line);border-radius:6px;background:none;padding:2px}
+.ovr button{font-size:12px}
+.ovr button.on{color:var(--acc2);border-color:var(--acc)}
+.lay{display:grid;grid-template-columns:22px 40px minmax(0,1fr);gap:6px 8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:8px;background:#16191c}
+.lay input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.lay img{width:40px;aspect-ratio:63/88;object-fit:contain;background:repeating-conic-gradient(#333 0 25%,#222 0 50%) 0 0/10px 10px;border-radius:3px}
+.lay .lw{grid-column:2/-1;display:flex;gap:4px;align-items:center}
+.lay .lw select{flex:1}
+.posg{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr));gap:4px 6px;align-items:center;font-size:12px}
+.posg .in{min-height:30px;padding:4px 6px;font-size:13px}
+.posg b{font-weight:600;color:var(--mute)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:12px;text-align:center;color:var(--mute)}
+.picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;max-height:260px;overflow:auto}
+.picker img{width:100%;border-radius:6px;cursor:pointer;border:2px solid transparent;display:block}
+.picker img:hover{border-color:var(--acc)}
+.pvcol{position:sticky;top:76px;display:grid;gap:10px;justify-items:center}
+.pvbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;width:100%}
+.cvwrap{width:min(100%,520px);aspect-ratio:750/1050;border-radius:18px;background:#0a0b0c;box-shadow:0 20px 50px #000c, 0 0 0 1px #2a2e33}
+.cvwrap.drag{box-shadow:0 0 0 3px var(--acc)}
+#cv{width:100%;height:100%;display:block;border-radius:18px;cursor:grab;touch-action:none}
+.hint{font-size:12px;color:var(--mute);text-align:center;max-width:520px}
+@media(max-width:900px){.ed{grid-template-columns:1fr}.pvcol{position:static;order:-1}}
+</style>
+<section id="v-editor" class="view">
+<div class="ed">
+  <form class="ctl" id="edForm" autocomplete="off" onsubmit="return false">
+    <details open><summary>Testo della carta</summary><div class="bd">
+      <label class="f"><span>Nome</span><input class="in" data-k="name"></label>
+      <label class="f"><span>Costo di mana — es. {2}{W}{U}, {X}{R/G}, {B/P}</span><input class="in" data-k="cost"></label>
+      <label class="f"><span>Linea del tipo</span><input class="in" data-k="type"></label>
+      <div class="f"><span>Inserisci simbolo nel campo attivo</span><div class="syms" id="symPal"></div></div>
+      <label class="f" data-lay="normal fullart token adventure"><span>Testo delle regole — ~ = nome carta · *corsivo* · (richiamo) in corsivo automatico</span><textarea class="in" rows="5" data-k="rules"></textarea></label>
+      <label class="f" data-lay="normal fullart token adventure saga"><span>Testo di colore</span><textarea class="in" rows="2" data-k="flavor"></textarea></label>
+      <div class="two">
+        <label class="f" data-lay="normal fullart token adventure saga"><span>Forza/Costituzione</span><input class="in" data-k="pt" placeholder="es. 3/3"></label>
+        <label class="f" data-lay="planeswalker"><span>Fedeltà iniziale</span><input class="in" data-k="loyalty" placeholder="es. 4"></label>
+      </div>
+    </div></details>
+
+    <details data-lay="planeswalker" open><summary>Abilità di fedeltà</summary><div class="bd">
+      <div id="abList" class="ctl"></div>
+      <button type="button" class="btn sm" id="abAdd">+ Abilità</button>
+      <p class="mute small">Lascia vuoto il costo per un'abilità statica.</p>
+    </div></details>
+
+    <details data-lay="saga" open><summary>Capitoli della saga</summary><div class="bd">
+      <label class="f"><span>Testo di richiamo</span><textarea class="in" rows="2" data-k="sagaRem"></textarea></label>
+      <div id="chList" class="ctl"></div>
+      <button type="button" class="btn sm" id="chAdd">+ Capitolo</button>
+      <p class="mute small">Più capitoli insieme: scrivi «I, II».</p>
+    </div></details>
+
+    <details data-lay="adventure" open><summary>Avventura</summary><div class="bd">
+      <div class="two"><label class="f"><span>Nome</span><input class="in" data-k="adv.name"></label><label class="f"><span>Costo</span><input class="in" data-k="adv.cost"></label></div>
+      <label class="f"><span>Tipo</span><input class="in" data-k="adv.type"></label>
+      <label class="f"><span>Testo</span><textarea class="in" rows="3" data-k="adv.rules"></textarea></label>
+    </div></details>
+
+    <details open><summary>Cornice</summary><div class="bd">
+      <div class="two">
+        <label class="f"><span>Impaginazione</span><select class="in" data-k="layout">
+          <option value="normal">Normale</option><option value="fullart">Arte estesa / borderless</option><option value="planeswalker">Planeswalker</option><option value="saga">Saga</option><option value="adventure">Avventura</option><option value="token">Pedina</option></select></label>
+        <label class="f"><span>Stile</span><select class="in" data-k="style">
+          <option value="modern">Moderno</option><option value="classic">Classico (vecchio bordo)</option><option value="minimal">Minimal piatto</option></select></label>
+      </div>
+      <div class="f"><span>Colori della carta</span><div class="chips" id="chips"></div></div>
+      <div class="two">
+        <label class="f"><span>Tipo di cornice</span><select class="in" data-k="frame">
+          <option value="auto">Automatica dai colori</option><option value="W">Bianco</option><option value="U">Blu</option><option value="B">Nero</option><option value="R">Rosso</option><option value="G">Verde</option><option value="M">Multicolore (oro)</option><option value="H">Ibrida (2 colori)</option><option value="A">Artefatto</option><option value="V">Veicolo</option><option value="C">Incolore</option><option value="L">Terra</option></select></label>
+        <label class="f"><span>Bordo</span><select class="in" data-k="border">
+          <option value="black">Nero</option><option value="white">Bianco</option><option value="silver">Argento</option><option value="gold">Oro</option><option value="none">Nessuno</option></select></label>
+      </div>
+      <div class="three">
+        <label class="chk"><input type="checkbox" data-k="legendary">Leggendaria</label>
+        <label class="chk"><input type="checkbox" data-k="nyx">Nyx (stelle)</label>
+        <label class="chk"><input type="checkbox" data-k="snow">Neve</label>
+        <label class="chk"><input type="checkbox" data-k="devoid">Devoid</label>
+        <label class="chk"><input type="checkbox" data-k="foil">Effetto foil</label>
+        <label class="chk"><input type="checkbox" data-k="rounded">Angoli tondi</label>
+      </div>
+      <label class="f" data-lay="fullart planeswalker token"><span>Opacità dei riquadri di testo</span><div class="rng"><input type="range" min="0" max="1" step="0.01" data-k="boxAlpha"><output data-o="boxAlpha"></output></div></label>
+    </div></details>
+
+    <details open><summary>Illustrazione</summary><div class="bd">
+      <div class="drop">Trascina un'immagine sull'anteprima, incollala con Ctrl+V<br>oppure <label class="btn sm" style="margin-top:6px">Scegli file<input type="file" id="artFile" accept="image/*" hidden></label></div>
+      <div class="row"><input class="in grow" id="artUrl" placeholder="https://… URL dell'immagine"><button type="button" class="btn sm" id="artUrlBtn">Usa URL</button></div>
+      <div class="row"><input class="in grow" id="artQ" placeholder="Cerca illustrazioni su Scryfall (nome carta)"><button type="button" class="btn sm" id="artQBtn">Cerca</button></div>
+      <div class="picker" id="artPick"></div>
+      <label class="f"><span>Zoom</span><div class="rng"><input type="range" min="0.2" max="4" step="0.01" data-k="artZoom"><output data-o="artZoom"></output></div></label>
+      <div class="two">
+        <label class="f"><span>Posizione X</span><div class="rng"><input type="range" min="-1" max="1" step="0.005" data-k="artX"><output data-o="artX"></output></div></label>
+        <label class="f"><span>Posizione Y</span><div class="rng"><input type="range" min="-1" max="1" step="0.005" data-k="artY"><output data-o="artY"></output></div></label>
+      </div>
+      <div class="row"><button type="button" class="btn sm ghost" id="artReset">Centra</button><button type="button" class="btn sm ghost bad" id="artClear">Rimuovi immagine</button></div>
+      <details><summary style="font-size:13px">Area illustrazione personalizzata (px su 750×1050)</summary><div class="bd">
+        <div class="two"><label class="f"><span>X</span><input class="in" type="number" data-k="artBox.x"></label><label class="f"><span>Y</span><input class="in" type="number" data-k="artBox.y"></label>
+        <label class="f"><span>Larghezza</span><input class="in" type="number" data-k="artBox.w"></label><label class="f"><span>Altezza</span><input class="in" type="number" data-k="artBox.h"></label></div>
+        <p class="mute small">Lascia vuoto per l'area standard dell'impaginazione.</p></div></details>
+    </div></details>
+
+    <details><summary>Espansione e informazioni</summary><div class="bd">
+      <div class="two">
+        <label class="f"><span>Rarità</span><select class="in" data-k="rarity"><option value="common">Comune</option><option value="uncommon">Non comune</option><option value="rare">Rara</option><option value="mythic">Rara mitica</option><option value="special">Speciale</option></select></label>
+        <label class="f"><span>Codice espansione (simbolo da Scryfall)</span><input class="in" data-k="setCode" placeholder="es. dmu, m21"></label>
+      </div>
+      <div class="row"><label class="btn sm">Carica simbolo personale<input type="file" id="setFile" accept="image/*" hidden></label><button type="button" class="btn sm ghost" id="setClear">Rimuovi simbolo personale</button></div>
+      <label class="chk"><input type="checkbox" data-k="setTint">Colora il simbolo in base alla rarità</label>
+      <div class="three">
+        <label class="f"><span>Numero</span><input class="in" data-k="collector"></label>
+        <label class="f"><span>Lingua</span><input class="in" data-k="lang"></label>
+        <label class="f"><span>Artista</span><input class="in" data-k="artist"></label>
+      </div>
+      <label class="f"><span>Riga di copyright / note</span><input class="in" data-k="copyright"></label>
+      <label class="chk"><input type="checkbox" data-k="proxy">Scrivi «PROXY – NON IN VENDITA» sulla carta</label>
+    </div></details>
+
+    <details><summary>Tipografia e simboli</summary><div class="bd">
+      <div class="two">
+        <label class="f"><span>Font del nome e del tipo</span><select class="in fontSel" data-k="nameFont"></select></label>
+        <label class="f"><span>Font del testo</span><select class="in fontSel" data-k="textFont"></select></label>
+      </div>
+      <label class="f"><span>Scala del nome</span><div class="rng"><input type="range" min="0.6" max="1.4" step="0.01" data-k="nameScale"><output data-o="nameScale"></output></div></label>
+      <label class="f"><span>Dimensione massima testo (si riduce da solo)</span><div class="rng"><input type="range" min="18" max="52" step="1" data-k="textMax"><output data-o="textMax"></output></div></label>
+      <div class="two">
+        <label class="f"><span>Allineamento testo</span><select class="in" data-k="textAlign"><option value="left">Sinistra</option><option value="center">Centrato</option></select></label>
+        <label class="f"><span>Simboli di mana</span><select class="in" data-k="symStyle"><option value="scryfall">Ufficiali (da Scryfall)</option><option value="generic">Generici</option></select></label>
+      </div>
+      <label class="chk"><input type="checkbox" data-k="remIt">Testo tra parentesi in corsivo</label>
+      <label class="btn sm">Carica un tuo font (.ttf .otf .woff)<input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" hidden></label>
+    </div></details>
+
+    <details><summary>Colori personalizzati</summary><div class="bd" id="ovBox"></div></details>
+
+    <details id="psBox"><summary>Cornici personalizzate e posizioni</summary><div class="bd">
+      <p class="mute small">Un preset raccoglie i tuoi PNG di cornice (anche a più livelli) e le posizioni di nome, costo, tipo, testo e F/C. Lo prepari una volta e lo usi su tutte le carte.</p>
+      <select class="in" id="psSel" style="width:100%" aria-label="Preset di cornice"></select>
+      <div class="row"><button type="button" class="btn sm" id="psNew">Nuovo preset</button><button type="button" class="btn sm ghost" id="psRen">Rinomina</button><button type="button" class="btn sm ghost" id="psDup">Duplica</button><button type="button" class="btn sm ghost bad" id="psDel">Elimina</button></div>
+      <div id="psBody" class="ctl">
+        <label class="f"><span>I livelli caricati…</span><select class="in" id="psMode" style="width:100%"><option value="replace">sostituiscono la cornice disegnata</option><option value="over">vanno sopra la cornice disegnata</option></select></label>
+        <div class="f"><span>Livelli, dal basso verso l'alto · la spunta vale per questa carta</span><div id="psLayers" class="ctl" style="gap:8px"></div></div>
+        <label class="btn sm">Aggiungi livelli PNG (anche più file insieme)<input type="file" id="psAdd" accept="image/png,image/webp,image/*" multiple hidden></label>
+        <p class="mute small">Ogni livello si può mostrare sempre o solo in certi casi: carte leggendarie, con F/C, o di un certo colore di cornice. Così un unico preset con tutte le cornici dei colori sceglie da solo quella giusta.</p>
+        <label class="chk"><input type="checkbox" id="posEdit">Modifica le posizioni trascinando sull'anteprima</label>
+        <div id="psPos" class="posg"></div>
+        <div class="row"><button type="button" class="btn sm ghost" id="psPosReset">Ripristina posizioni dello stile</button><button type="button" class="btn sm ghost" id="psFonts">Memorizza font e colori del testo nel preset</button></div>
+        <div class="row"><button type="button" class="btn sm" id="psExp">Esporta preset</button><label class="btn sm">Importa preset<input type="file" id="psImp" accept=".json,application/json" hidden></label></div>
+        <p class="mute small">Le posizioni valgono per le impaginazioni Normale, Arte estesa, Avventura e Pedina. Planeswalker e Saga usano sempre lo schema interno.</p>
+      </div>
+      <div id="legacyOv"></div>
+    </div></details>
+
+    <details><summary>Filigrana</summary><div class="bd">
+      <div class="row"><label class="btn sm">Carica filigrana<input type="file" id="wmFile" accept="image/*" hidden></label><button type="button" class="btn sm ghost" id="wmClear">Rimuovi</button></div>
+      <label class="f"><span>Opacità filigrana</span><div class="rng"><input type="range" min="0" max="1" step="0.01" data-k="wmAlpha"><output data-o="wmAlpha"></output></div></label>
+    </div></details>
+  </form>
+
+  <div class="pvcol">
+    <div class="pvbar">
+      <span id="edState" class="mute small">Non salvata</span>
+      <button type="button" class="btn sm ghost" id="eNew">Nuova</button>
+      <button type="button" class="btn sm pri" id="eSave">Salva</button>
+      <button type="button" class="btn sm" id="eCopy">Salva copia</button>
+      <button type="button" class="btn sm" id="ePng">Scarica PNG</button>
+    </div>
+    <div class="cvwrap" id="cvWrap"><canvas id="cv" width="750" height="1050" aria-label="Anteprima della carta"></canvas></div>
+    <div class="pvbar"><select class="in sm listSel" id="eList" style="width:auto"></select><button type="button" class="btn sm" id="eAdd">+ Aggiungi alla lista</button></div>
+    <p class="hint">Trascina sull'illustrazione per spostarla, rotella per lo zoom. In modifica posizioni: trascina un riquadro per spostarlo, il quadratino in basso a destra per ridimensionarlo. PNG a 750×1050 px = 300 dpi a 63×88 mm.</p>
+  </div>
+</div>
+</section>
+
+<!-- ================= SCRYFALL ================= -->
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.grid.sm{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.tile{position:relative;display:grid;gap:6px;cursor:pointer}
+.tile img{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:4.5%/3.3%;background:#0a0b0c;display:block}
+.tile span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .tact{position:absolute;top:6px;right:6px;display:flex;gap:4px;opacity:0;transition:opacity .15s}
+.tile:hover .tact,.tile:focus-within .tact{opacity:1}
+@media(hover:none){.tile .tact{opacity:1}}
+.sfbar{display:grid;gap:10px;margin-bottom:12px}
+.det{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.detimg{display:grid;gap:10px}
+.detimg img{width:100%;border-radius:4.5%/3.3%}
+.detinfo{display:grid;gap:10px;align-content:start}
+.pre{white-space:pre-wrap;margin:0;background:#111316;border-radius:8px;padding:10px;font-size:13px}
+.prints{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;max-height:300px;overflow:auto}
+.prints img{width:100%;border-radius:5px;cursor:pointer;border:2px solid transparent}
+.prints img:hover{border-color:var(--acc)}
+@media(max-width:700px){.det{grid-template-columns:1fr}}
+</style>
+<section id="v-scryfall" class="view">
+  <div class="sfbar">
+    <form id="sfForm" class="row" autocomplete="off">
+      <input id="sfQ" class="in grow" list="sfAc" placeholder="Nome della carta o sintassi Scryfall, es.  t:dragon c:r   oppure   lang:it fulmine">
+      <datalist id="sfAc"></datalist>
+      <select id="sfUnique" class="in"><option value="cards">Una per carta</option><option value="prints">Tutte le stampe</option><option value="art">Illustrazioni diverse</option></select>
+      <select id="sfOrder" class="in"><option value="name">Nome</option><option value="released">Data</option><option value="set">Espansione</option><option value="rarity">Rarità</option><option value="edhrec">Popolarità EDH</option><option value="cmc">Valore di mana</option></select>
+      <button class="btn pri">Cerca</button>
+    </form>
+    <div class="row"><span class="mute small">Aggiungi a:</span><select class="in sm listSel" id="sfList" style="width:auto"></select><button type="button" class="btn sm" id="deckBtn">Importa una lista di carte (decklist)…</button></div>
+  </div>
+  <div id="fileWarn" class="panel" hidden style="border-color:var(--bad);margin-bottom:14px"><b>ManaForge Studio è aperta come file, e Scryfall in questo modo rifiuta le richieste.</b><br>
+    Avviala con <b>avvia-forgia.bat</b> (Windows) o <b>avvia-forgia.command</b> (Mac), che trovi accanto a questo file: si apre all'indirizzo <code>http://localhost:8765/forgia.html</code> e la ricerca funziona.
+    Le carte e le liste salvate in questa finestra non passano da sole all'altro indirizzo: prima esportale da «Collezione e liste → Esporta backup» e poi reimportale lì.</div>
+  <p id="sfInfo" class="mute">Cerca qualsiasi carta: la sintassi completa di Scryfall funziona (set:, t:, c:, cmc:, lang:it, is:fullart…).</p>
+  <div id="sfGrid" class="grid"></div>
+  <div class="row center" style="margin-top:16px"><button type="button" id="sfMore" class="btn" hidden>Carica altri risultati</button></div>
+</section>
+
+<!-- ================= COLLEZIONE ================= -->
+<style>
+.colgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+.ph{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.ph h2{margin-right:auto}
+.ent{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.ent img{width:46px;aspect-ratio:63/88;object-fit:cover;border-radius:3px;background:#0a0b0c}
+.ent .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ent .meta{font-size:12px;color:var(--mute)}
+.ent .q{display:flex;gap:4px;align-items:center}
+.ent .q b{min-width:24px;text-align:center}
+.empty{padding:26px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:10px}
+@media(max-width:900px){.colgrid{grid-template-columns:1fr}}
+</style>
+<section id="v-collezione" class="view">
+  <div class="colgrid">
+    <div class="panel">
+      <div class="ph"><h2>Le mie carte</h2><input id="myQ" class="in" style="width:180px" placeholder="Filtra per nome"></div>
+      <div id="myGrid" class="grid sm"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Liste</h2><select class="in sm listSel" id="colList" style="width:auto"></select>
+        <button type="button" class="btn sm" id="lNew">Nuova</button><button type="button" class="btn sm ghost" id="lRen">Rinomina</button><button type="button" class="btn sm ghost bad" id="lDel">Elimina</button></div>
+      <p id="lSum" class="mute small"></p>
+      <div id="lEntries"></div>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn sm ghost bad" id="lClear">Svuota lista</button><span class="grow"></span><a class="btn sm pri" href="#stampa">Vai alla stampa →</a></div>
+    </div>
+  </div>
+  <div class="row" style="margin-top:18px"><span class="mute small">Backup di carte e liste:</span><button type="button" class="btn sm" id="bkExp">Esporta backup (.json)</button><label class="btn sm">Importa backup<input type="file" id="bkImp" accept=".json,application/json" hidden></label></div>
+</section>
+
+<!-- ================= STAMPA ================= -->
+<style>
+.prgrid{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px;align-items:start}
+.pv{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.pv .sheet{box-shadow:0 10px 30px #000a;background:#fff}
+.sheet{position:relative;overflow:hidden;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet img{position:absolute;display:block}
+.sheet .blk{position:absolute;background:#000}
+.sheet .cm{position:absolute;background:#000}
+.sheet .cm.v{width:.2mm}.sheet .cm.h{height:.2mm}
+.pv .sheet .cm.v{width:1px}.pv .sheet .cm.h{height:1px}
+.pgn{font-size:12px;color:var(--mute);margin-top:4px}
+#printRoot{display:none}
+@media(max-width:800px){.prgrid{grid-template-columns:1fr}}
+@media print{
+  body{background:#fff;margin:0}
+  body>*:not(#printRoot){display:none!important}
+  #printRoot{display:block}
+  #printRoot .sheet{break-after:page;page-break-after:always}
+  #printRoot .sheet:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+<section id="v-stampa" class="view">
+  <div class="prgrid">
+    <form class="panel ctl" id="prForm" onsubmit="return false" style="gap:12px">
+      <h2>Foglio di stampa</h2>
+      <label class="f"><span>Lista da stampare</span><select class="in listSel" id="prList" style="width:100%"></select></label>
+      <div class="two">
+        <label class="f"><span>Carta</span><select class="in" data-p="paper" style="width:100%"><option>A4</option><option>Letter</option><option>A3</option><option>Legal</option></select></label>
+        <label class="chk" style="align-self:end"><input type="checkbox" data-p="land">Orizzontale</label>
+      </div>
+      <div class="three">
+        <label class="f"><span>Scala %</span><input class="in" type="number" step="0.5" min="50" max="150" data-p="scale"></label>
+        <label class="f"><span>Spazio mm</span><input class="in" type="number" step="0.5" min="0" max="10" data-p="gap"></label>
+        <label class="f"><span>Margine mm</span><input class="in" type="number" step="0.5" min="0" max="30" data-p="margin"></label>
+      </div>
+      <label class="chk"><input type="checkbox" data-p="marks">Segni di taglio</label>
+      <label class="chk"><input type="checkbox" data-p="black">Fondo nero dietro le carte (taglio più pulito)</label>
+      <label class="chk"><input type="checkbox" data-p="backs">Stampa anche il retro delle carte bifronte</label>
+      <div class="row"><button type="button" class="btn pri" id="prGo">Stampa</button><button type="button" class="btn" id="prPdf">Esporta PDF</button></div>
+      <p class="mute small">Nel dialogo di stampa scegli «Dimensioni effettive / 100%», non «Adatta alla pagina». Una carta è 63×88 mm: misura la prima stampa e correggi con la scala se la tua stampante deforma.</p>
+    </form>
+    <div><p id="prSum" class="mute"></p><div id="prPrev" class="pv"></div></div>
+  </div>
+</section>
+
+<div id="printRoot"></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+{
+/* ---------------- utilità ---------------- */
+addEventListener('error',e=>{try{toast('Errore: '+(e.message||e.error),'bad');}catch(_){}});
+addEventListener('unhandledrejection',e=>{try{toast('Errore: '+((e.reason&&e.reason.message)||e.reason),'bad');}catch(_){}});
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const fname=s=>(String(s||'').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'carta');
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function toast(m,k=''){const t=document.createElement('div');t.className='toast '+k;t.textContent=m;$('#toasts').append(t);setTimeout(()=>t.remove(),k==='bad'?7000:3500);return t;}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);}
+function readFile(f,as='data'){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);as==='buf'?r.readAsArrayBuffer(f):as==='text'?r.readAsText(f):r.readAsDataURL(f);});}
+async function urlToData(url){const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);const b=await r.blob();if(!/^image\//.test(b.type))throw new Error('non è un\'immagine');return readFile(b);}
+function loadScript(src){return new Promise((res,rej)=>{if([...document.scripts].some(s=>s.src===src))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('script'));document.head.append(s);});}
+function modal(html,{wide=false,onClose}={}){
+  const o=document.createElement('div');o.className='ov';
+  o.innerHTML=`<div class="mdl ${wide?'wide':''}" role="dialog" aria-modal="true"><button type="button" class="x" aria-label="Chiudi">×</button>${html}</div>`;
+  document.body.append(o);
+  let closed=false;const close=()=>{if(closed)return;closed=true;o.remove();document.removeEventListener('keydown',key);onClose&&onClose();};
+  const key=e=>{if(e.key==='Escape')close();};
+  o.addEventListener('mousedown',e=>{if(e.target===o)close();});
+  $('.x',o).onclick=close;document.addEventListener('keydown',key);
+  return {el:o.firstElementChild,close};
+}
+function ask(title,def=''){return new Promise(res=>{let done=false;const m=modal(`<h3>${esc(title)}</h3><form><input class="in" value="${esc(def)}"><div class="row end"><button type="button" class="btn ghost" data-c>Annulla</button><button class="btn pri">OK</button></div></form>`,{onClose:()=>{if(!done)res(null)}});
+  const f=$('form',m.el),i=$('input',f);i.focus();i.select();
+  f.onsubmit=e=>{e.preventDefault();done=true;const v=i.value.trim();m.close();res(v||null)};$('[data-c]',f).onclick=()=>m.close();});}
+function confirmBox(title,ok='Elimina'){return new Promise(res=>{let done=false;const m=modal(`<h3>${esc(title)}</h3><div class="row end"><button type="button" class="btn ghost" data-c>Annulla</button><button type="button" class="btn pri" data-o>${esc(ok)}</button></div>`,{onClose:()=>{if(!done)res(false)}});
+  $('[data-c]',m.el).onclick=()=>m.close();$('[data-o]',m.el).onclick=()=>{done=true;m.close();res(true)};$('[data-o]',m.el).focus();});}
+
+/* ---------------- archivio (IndexedDB) ---------------- */
+const store={db:null,mem:{cards:new Map(),lists:new Map(),kv:new Map()},
+  async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('forgia-mtg',1);r.onupgradeneeded=()=>{const d=r.result;for(const s of ['cards','lists','kv'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'});};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}catch(e){this.db=null;toast('Archivio del browser non disponibile: i dati restano solo finché la pagina è aperta. Usa il backup.','bad');}},
+  req(s,mode,fn){return new Promise((res,rej)=>{const r=fn(this.db.transaction(s,mode).objectStore(s));r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});},
+  async all(s){if(!this.db)return [...this.mem[s].values()];return this.req(s,'readonly',o=>o.getAll());},
+  async get(s,id){if(!this.db)return this.mem[s].get(id);return this.req(s,'readonly',o=>o.get(id));},
+  async put(s,v){if(!this.db){this.mem[s].set(v.id,v);return;}try{await this.req(s,'readwrite',o=>o.put(v));}catch(e){toast('Salvataggio non riuscito: '+e.message,'bad');throw e;}},
+  async del(s,id){if(!this.db){this.mem[s].delete(id);return;}return this.req(s,'readwrite',o=>o.delete(id));}
+};
+
+/* ---------------- modello carta ---------------- */
+const DEF=()=>({v:1,id:null,name:'Drago della Forgia',cost:'{3}{R}{R}',type:'Creatura — Drago',
+  rules:'Volare, rapidità\nQuando ~ entra nel campo di battaglia, infligge 3 danni a qualsiasi bersaglio.\n{R}: ~ prende +1/+0 fino alla fine del turno.',
+  flavor:'«Il metallo ricorda ogni colpo di martello.»',pt:'5/4',loyalty:'4',
+  layout:'normal',style:'modern',colors:['R'],frame:'auto',legendary:false,nyx:false,snow:false,devoid:false,foil:false,border:'black',rounded:false,
+  rarity:'rare',setCode:'',setSymbol:'',setTint:true,
+  art:'',artZoom:1,artX:0,artY:0,artBox:{x:'',y:'',w:'',h:''},
+  artist:'Nome Artista',collector:'001/250',lang:'IT',copyright:'',proxy:true,
+  nameFont:'Cinzel',textFont:'Crimson Pro',nameScale:1,textMax:38,textAlign:'left',remIt:true,symStyle:'scryfall',
+  ov:{frame:'',pin:'',bar:'',box:'',ink:'',title:'',info:''},
+  abilities:[{cost:'+1',text:'Pesca una carta.'},{cost:'−2',text:'~ infligge 3 danni a qualsiasi bersaglio.'},{cost:'−7',text:'Ottieni un emblema con «Le creature che controlli hanno volare e rapidità.»'}],
+  chapters:[{n:'I',text:'Ogni avversario scarta una carta.'},{n:'II',text:'Pesca due carte.'},{n:'III',text:'Fai ritornare in mano al suo proprietario una creatura bersaglio.'}],
+  sagaRem:'(Quando questa Saga entra e dopo la tua acquisizione, aggiungi un segnalino sapere. Sacrificala dopo III.)',
+  adv:{name:'Soffio Rovente',cost:'{1}{R}',type:'Istantaneo — Avventura',rules:'Soffio Rovente infligge 2 danni a una creatura bersaglio. (Poi esilia questa carta. Potrai lanciare la creatura più tardi dall\'esilio.)'},
+  boxAlpha:.82,watermark:'',wmAlpha:.15,overlay:'',overlayMode:'over',presetId:'',layerOn:{}});
+function mergeCard(d){const b=DEF();return Object.assign(b,d||{},{ov:{...b.ov,...(d?.ov||{})},adv:{...b.adv,...(d?.adv||{})},artBox:{...b.artBox,...(d?.artBox||{})},
+  layerOn:{...(d?.layerOn||{})},abilities:Array.isArray(d?.abilities)?d.abilities:b.abilities,chapters:Array.isArray(d?.chapters)?d.chapters:b.chapters,colors:Array.isArray(d?.colors)?d.colors:b.colors});}
+
+/* ---------------- rendering ---------------- */
+const CW=750,CH=1050;
+const PAL={
+  W:{base:'#e6dcb8',light:'#fbf6e4',dark:'#a2915e',pin:'#f3ebc8'},
+  U:{base:'#1e66a3',light:'#d6e7f4',dark:'#0e3c64',pin:'#4a92cf'},
+  B:{base:'#3a3330',light:'#d6cec7',dark:'#141110',pin:'#6b625d'},
+  R:{base:'#c0432a',light:'#f6d9cb',dark:'#7c2312',pin:'#e2704f'},
+  G:{base:'#2b7442',light:'#d8eacf',dark:'#154827',pin:'#4ea566'},
+  M:{base:'#cda547',light:'#f7ebc1',dark:'#8a6a1c',pin:'#ead07c'},
+  A:{base:'#8e9ba4',light:'#e7ebee',dark:'#55626b',pin:'#b9c4cb'},
+  V:{base:'#7c5c42',light:'#ecdfd1',dark:'#493221',pin:'#a3826a'},
+  C:{base:'#bab3a7',light:'#f1ede6',dark:'#797267',pin:'#d6d0c5'},
+  L:{base:'#93765a',light:'#eee2d2',dark:'#5c452f',pin:'#bb9b78'}};
+const BORDERS={black:'#0b0b0b',white:'#f3f1ec',silver:'#adb2b7',gold:'#c6a046',none:null};
+const RAR={common:['#151515','#3a3a3a','#151515'],uncommon:['#56676f','#e2ebf0','#56676f'],rare:['#7a5a12','#f4de8c','#7a5a12'],mythic:['#a5300b','#fbab34','#a5300b'],special:['#4a2266','#c99ae4','#4a2266']};
+const SYMC={W:'#f8f5d6',U:'#aacdea',B:'#cbc2bd',R:'#eea083',G:'#9dd1aa',C:'#d6d0ca'};
+const F=(fam,w,s,it)=>`${it?'italic ':''}${w} ${Math.round(s*10)/10}px "${fam}", "Crimson Pro", Georgia, serif`;
+function hexRgb(h){const n=parseInt((h||'#000000').slice(1),16);return [(n>>16)&255,(n>>8)&255,n&255];}
+function lum(h){const [r,g,b]=hexRgb(h);return (0.299*r+0.587*g+0.114*b)/255;}
+function shade(h,a){let [r,g,b]=hexRgb(h);const t=a<0?0:255,p=Math.abs(a);r=Math.round((t-r)*p+r);g=Math.round((t-g)*p+g);b=Math.round((t-b)*p+b);return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);}
+function rrp(x,X,Y,w,h,r){r=Math.max(0,Math.min(r,h/2,w/2));x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();}
+
+function palettes(c){
+  const t=(c.type||'').toLowerCase(),cols=(c.colors||[]).filter(k=>PAL[k]);let keys;
+  if(c.frame==='H')keys=cols.length>=2?cols.slice(0,2):cols.length===1?[cols[0],'M']:['W','U'];
+  else if(c.frame&&c.frame!=='auto')keys=[c.frame];
+  else if(!cols.length)keys=[/terra|land/.test(t)?'L':/veicolo|vehicle/.test(t)?'V':/artefatto|artifact/.test(t)?'A':'C'];
+  else if(cols.length===1)keys=[cols[0]];else keys=['M'];
+  let pals=keys.map(k=>({...PAL[k]}));
+  const acc=(keys.length===1&&keys[0]==='M'&&cols.length===2)?cols.map(k=>PAL[k].pin):null;
+  const o=c.ov||{};
+  if(o.frame)pals=pals.map(p=>({...p,base:o.frame,dark:shade(o.frame,-.45),pin:shade(o.frame,.3)}));
+  if(o.pin)pals=pals.map(p=>({...p,pin:o.pin}));
+  if(o.bar)pals=pals.map(p=>({...p,light:o.bar}));
+  pals.forEach(p=>p.box=o.box||shade(p.light,.35));
+  return {pals,acc,keys};
+}
+function paint(x,pals,key,X,w,acc){
+  const cols=acc||pals.map(p=>p[key]);if(cols.length===1)return cols[0];
+  const g=x.createLinearGradient(X,0,X+w,0);g.addColorStop(0,cols[0]);g.addColorStop(.42,cols[0]);g.addColorStop(.58,cols[1]);g.addColorStop(1,cols[1]);return g;
+}
+let TEX=null,STARS=null;
+function seeded(s){return ()=>(s=(s*16807)%2147483647)/2147483647;}
+function texture(){if(TEX)return TEX;const c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');const r=seeded(11);
+  for(let i=0;i<11000;i++){const a=r()*.09;x.fillStyle=r()<.5?`rgba(0,0,0,${a})`:`rgba(255,255,255,${a})`;const s=r()*3+.6;x.fillRect(r()*CW,r()*CH,s,s);}
+  for(let i=0;i<320;i++){x.strokeStyle=`rgba(0,0,0,${r()*.06})`;x.lineWidth=r()*2+.4;x.beginPath();const X=r()*CW,Y=r()*CH;x.moveTo(X,Y);x.bezierCurveTo(X+r()*80-40,Y+r()*30,X+r()*140-70,Y+r()*50,X+r()*180-90,Y+r()*70);x.stroke();}
+  return TEX=c;}
+function stars(){if(STARS)return STARS;const c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');const r=seeded(29);
+  for(let i=0;i<380;i++){const X=r()*CW,Y=r()*CH,s=r()*2.2+.4;x.fillStyle=`rgba(255,255,255,${.35+r()*.6})`;x.beginPath();x.arc(X,Y,s,0,7);x.fill();if(s>2.2){x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=.8;x.beginPath();x.moveTo(X-7,Y);x.lineTo(X+7,Y);x.moveTo(X,Y-7);x.lineTo(X,Y+7);x.stroke();}}
+  return STARS=c;}
+
+/* immagini e svg con cache */
+const IMGS=new Map();
+function getImg(src){if(!src)return null;let e=IMGS.get(src);
+  if(!e){e={ok:false};IMGS.set(src,e);const im=new Image();if(/^https?:/.test(src))im.crossOrigin='anonymous';
+    im.onload=()=>{e.img=im;e.ok=true;requestRender();};
+    im.onerror=()=>{if(im.crossOrigin){const i2=new Image();i2.onload=()=>{e.img=i2;e.ok=true;e.tainted=true;requestRender();toast('Immagine caricata senza permesso CORS: si vede in anteprima ma blocca salvataggio ed esportazione. Scaricala e caricala come file.','bad');};i2.onerror=()=>{e.err=true;toast('Impossibile caricare l\'immagine','bad');};i2.src=src;}else e.err=true;};
+    im.src=src;}
+  return e.ok?e.img:null;}
+const SVGS=new Map();
+function getSvg(url){let e=SVGS.get(url);
+  if(!e){e={ok:false};SVGS.set(url,e);
+    fetch(url).then(r=>{if(!r.ok)throw new Error(r.status);return r.text();}).then(t=>{
+      const vb=t.match(/viewBox\s*=\s*"([^"]+)"/);let w=300,h=300;
+      if(vb){const p=vb[1].trim().split(/[\s,]+/).map(Number);if(p[2]>0&&p[3]>0){const k=400/Math.max(p[2],p[3]);w=p[2]*k;h=p[3]*k;}}
+      t=t.replace(/<svg\b([^>]*)>/,(m,a)=>`<svg${a.replace(/\s(width|height)\s*=\s*"[^"]*"/g,'')} width="${w}" height="${h}">`);
+      const im=new Image();im.onload=()=>{e.img=im;e.ok=true;requestRender();};im.onerror=()=>{e.err=true;requestRender();};
+      im.src=URL.createObjectURL(new Blob([t],{type:'image/svg+xml'}));
+    }).catch(()=>{e.err=true;requestRender();});}
+  return e;}
+
+/* simboli */
+const symNorm=s=>s.toUpperCase().replace(/\//g,'').replace('½','HALF').replace('∞','INFINITY');
+const symList=s=>(String(s||'').match(/\{[^}]+\}/g)||[]).map(t=>t.slice(1,-1));
+function genericSym(x,raw,cx,cy,d){
+  const code=raw.toUpperCase(),r=d/2;x.save();x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);
+  const hy=code.match(/^([WUBRG2])\/([WUBRG])$/),ph=code.match(/^([WUBRGC])\/P$/);
+  x.textAlign='center';x.textBaseline='middle';
+  if(hy){x.save();x.clip();x.fillStyle=SYMC[hy[1]]||SYMC.C;x.fillRect(cx-r,cy-r,d,d);x.beginPath();x.moveTo(cx+r,cy-r);x.lineTo(cx+r,cy+r);x.lineTo(cx-r,cy+r);x.closePath();x.fillStyle=SYMC[hy[2]];x.fill();x.restore();
+    x.fillStyle='#1b1b1b';x.font=`700 ${d*.4}px Inter, sans-serif`;x.fillText(hy[1],cx-r*.38,cy-r*.32);x.fillText(hy[2],cx+r*.38,cy+r*.36);}
+  else{x.fillStyle=SYMC[ph?ph[1]:code]||SYMC.C;x.fill();
+    const lab=ph?'Φ':code==='T'?'↷':code==='Q'?'↶':code==='S'?'❄':code==='HALF'||code==='½'?'½':code;
+    x.fillStyle='#1b1b1b';x.font=`700 ${lab.length>1?d*.46:d*.6}px Inter, sans-serif`;x.fillText(lab,cx,cy+d*.03);}
+  x.lineWidth=Math.max(1,d*.03);x.strokeStyle='rgba(0,0,0,.35)';x.beginPath();x.arc(cx,cy,r-x.lineWidth/2,0,Math.PI*2);x.stroke();
+  x.restore();}
+function drawSym(x,raw,cx,cy,d,style,shadow){
+  if(shadow){x.save();x.fillStyle='rgba(0,0,0,.9)';x.beginPath();x.arc(cx-d*.06,cy+d*.07,d/2,0,Math.PI*2);x.fill();x.restore();}
+  if(style==='scryfall'){const e=getSvg(`https://svgs.scryfall.io/card-symbols/${encodeURIComponent(symNorm(raw))}.svg`);if(e.ok){x.drawImage(e.img,cx-d/2,cy-d/2,d,d);return;}}
+  genericSym(x,raw,cx,cy,d);}
+
+/* testo ricco con simboli */
+function tokenize(txt,name,remIt,baseIt=false){
+  txt=String(txt||'').replace(/~/g,name||'');
+  return txt.split('\n').map(line=>{const toks=[];let it=baseIt,paren=0,sp=false;const re=/\{[^}]+\}|\*|\s+|[^\s{*]+/g;let m;
+    while((m=re.exec(line))){const v=m[0];
+      if(/^\s+$/.test(v)){sp=true;continue;}
+      if(v==='*'){it=!it;continue;}
+      if(v[0]==='{'){toks.push({s:1,v:v.slice(1,-1),sp});sp=false;continue;}
+      const inP=paren>0||v[0]==='(';for(const ch of v){if(ch==='(')paren++;else if(ch===')')paren=Math.max(0,paren-1);}
+      toks.push({v,sp,it:it!==(!!remIt&&inP)});sp=false;}
+    return toks;});}
+function layPara(x,toks,S,fam,maxW){
+  x.font=F(fam,400,S);const spW=x.measureText(' ').width;const lines=[];let cur=[],X=0;
+  for(const t of toks){let w;if(t.s)w=S*.84;else{x.font=F(fam,400,S,t.it);w=x.measureText(t.v).width;}
+    const lead=cur.length&&t.sp?spW:0;
+    if(cur.length&&X+lead+w>maxW){lines.push({items:cur,w:X});cur=[{t,x:0,w}];X=w;}
+    else{X+=lead;cur.push({t,x:X,w});X+=w;}}
+  lines.push({items:cur,w:X});return lines;}
+function layoutRich(x,rules,flavor,S,fam,w){
+  const lh=S*1.12,pg=S*.38;let h=0;const lines=[],bars=[];let first=true;
+  const addParas=ps=>{for(const p of ps){if(!p.length){h+=pg;continue;}if(!first)h+=pg;first=false;for(const l of layPara(x,p,S,fam,w)){lines.push({...l,y:h});h+=lh;}}};
+  addParas(rules);
+  if(flavor.length&&flavor.some(p=>p.length)){if(!first){h+=S*.35;bars.push(h);h+=S*.35;first=true;}addParas(flavor);}
+  return {h,lines,bars,S};}
+function fitRich(x,rules,flavor,maxS,fam,w,h,minS=12){let S=maxS,L;for(;S>=minS;S-=1){L=layoutRich(x,rules,flavor,S,fam,w);if(L.h<=h)break;}return L||layoutRich(x,rules,flavor,minS,fam,w);}
+function drawRich(x,L,X,Y,w,fam,ink,align,symStyle){
+  const S=L.S;x.fillStyle=ink;x.textBaseline='alphabetic';x.textAlign='left';
+  for(const l of L.lines){const ox=align==='center'?X+(w-l.w)/2:X;const base=Y+l.y+S*.86;
+    for(const it of l.items){if(it.t.s)drawSym(x,it.t.v,ox+it.x+S*.4,base-S*.31,S*.76,symStyle,false);else{x.font=F(fam,400,S,it.t.it);x.fillStyle=ink;x.fillText(it.t.v,ox+it.x,base);}}}
+  x.save();x.strokeStyle=ink;x.globalAlpha=.4;x.lineWidth=1.6;for(const b of L.bars){x.beginPath();x.moveTo(X+w*.08,Y+b);x.lineTo(X+w*.92,Y+b);x.stroke();}x.restore();}
+function fitLine(x,txt,fam,wt,S,maxW,it){x.font=F(fam,wt,S,it);while(S>10&&x.measureText(txt).width>maxW){S-=1;x.font=F(fam,wt,S,it);}return S;}
+
+/* geometria */
+function geo(c){
+  const st=c.style,L=c.layout,bw=c.border==='none'?0:st==='classic'?34:st==='minimal'?24:30;let g;
+  if(st==='classic')g={title:{x:70,y:56,w:610,h:52},art:{x:88,y:112,w:574,h:434},type:{x:70,y:554,w:610,h:48},text:{x:88,y:610,w:574,h:332},pt:{x:548,y:950,w:132,h:52}};
+  else if(st==='minimal')g={title:{x:48,y:48,w:654,h:60},art:{x:48,y:116,w:654,h:468},type:{x:48,y:592,w:654,h:56},text:{x:48,y:656,w:654,h:304},pt:{x:556,y:932,w:146,h:62}};
+  else g={title:{x:56,y:54,w:638,h:62},art:{x:64,y:124,w:622,h:458},type:{x:56,y:590,w:638,h:58},text:{x:66,y:656,w:618,h:302},pt:{x:552,y:930,w:146,h:64}};
+  g.bw=bw;g.inner={x:bw,y:bw,w:CW-2*bw,h:CH-2*bw};
+  if(L==='fullart'){g.art={...g.inner};}
+  if(L==='planeswalker'){g.title={x:56,y:50,w:638,h:58};g.art={x:44,y:112,w:662,h:852};g.type={x:56,y:600,w:638,h:56};g.text={x:64,y:668,w:622,h:292};g.pt={x:592,y:944,w:112,h:76};}
+  if(L==='saga'){g.art={x:386,y:124,w:300,h:770};g.text={x:64,y:124,w:316,h:770};g.type={x:56,y:904,w:638,h:56};}
+  if(L==='token'){const has=String(c.rules||'').trim()||String(c.flavor||'').trim();g.title={x:110,y:52,w:530,h:60};g.art={...g.inner};g.type={x:56,y:has?748:872,w:638,h:58};g.text=has?{x:66,y:814,w:618,h:146}:null;}
+  const pr=activePreset(c);
+  if(pr&&pr.pos&&POSL.includes(L))for(const [k] of POSK){const v=pr.pos[k];if(!v)continue;if(k==='art'&&L==='fullart')continue;if(k==='text'&&!g.text)continue;g[k]={...v};}
+  if(L==='adventure'){g.adv={...g.text,w:Math.round(g.text.w/2)-4};g.text={...g.text,x:g.text.x+g.adv.w+8,w:g.text.w-g.adv.w-8};}
+  const ab=c.artBox||{};if([ab.x,ab.y,ab.w,ab.h].every(v=>v!==''&&v!=null&&!isNaN(v))&&+ab.w>0&&+ab.h>0)g.art={x:+ab.x,y:+ab.y,w:+ab.w,h:+ab.h};
+  return g;}
+function artRectFor(c){const g=geo(c);return c.devoid&&!['fullart','token'].includes(c.layout)&&!isReplace(c)?g.inner:g.art;}
+const PRESETS=new Map();
+const activePreset=c=>c&&c.presetId?PRESETS.get(c.presetId)||null:null;
+const POSK=[['art','Illustrazione'],['title','Nome'],['cost','Costo'],['type','Tipo'],['set','Simbolo esp.'],['text','Testo'],['pt','F/C'],['info','Info in basso']];
+const POSL=['normal','fullart','adventure','token'];
+function isReplace(c){const pr=activePreset(c);return !!((pr&&pr.mode==='replace'&&POSL.includes(c.layout))||(c.overlay&&c.overlayMode==='replace'));}
+function whenOk(w,c,keys){if(!w||w==='always')return true;if(w==='legendary')return !!c.legendary;if(w==='nonlegendary')return !c.legendary;
+  const hasPT=!!String(c.pt||'').trim();if(w==='pt')return hasPT;if(w==='nopt')return !hasPT;if(w.startsWith('frame:'))return keys.includes(w.slice(6));return true;}
+function drawLayers(x,c,keys){const pr=activePreset(c);if(!pr)return;for(const l of pr.layers){if((c.layerOn||{})[l.lid]===false||!whenOk(l.when,c,keys))continue;const im=getImg(l.src);if(im)x.drawImage(im,0,0,CW,CH);}}
+function basePos(c){const g=geo({...c,presetId:'',layout:'normal',artBox:{}}),t=g.title,ty=g.type;
+  return {art:{...g.art},title:{...t},cost:{x:t.x+t.w-214,y:Math.round(t.y+t.h*.2),w:200,h:Math.round(t.h*.6)},type:{...ty},set:{x:ty.x+ty.w-78,y:Math.round(ty.y+ty.h*.2),w:64,h:Math.round(ty.h*.6)},text:{...g.text},pt:{...g.pt},info:{x:g.bw+30,y:CH-g.bw-48,w:CW-2*g.bw-60,h:40}};}
+
+/* pezzi della cornice */
+function drawArt(x,c,b,preview){
+  x.save();x.beginPath();x.rect(b.x,b.y,b.w,b.h);x.clip();
+  const img=c.art?getImg(c.art):null;
+  if(img){const s=Math.max(b.w/img.naturalWidth,b.h/img.naturalHeight)*(+c.artZoom||1),dw=img.naturalWidth*s,dh=img.naturalHeight*s;
+    x.drawImage(img,b.x+(b.w-dw)/2+(+c.artX||0)*b.w,b.y+(b.h-dh)/2+(+c.artY||0)*b.h,dw,dh);}
+  else{const g=x.createLinearGradient(b.x,b.y,b.x+b.w,b.y+b.h);g.addColorStop(0,'#4a4f57');g.addColorStop(1,'#1e2125');x.fillStyle=g;x.fillRect(b.x,b.y,b.w,b.h);
+    if(preview){x.fillStyle='rgba(255,255,255,.6)';x.textAlign='center';x.font='600 26px Inter, sans-serif';x.fillText('Trascina qui un\'immagine',b.x+b.w/2,b.y+Math.min(b.h/2,300));x.font='19px Inter, sans-serif';x.fillText('o caricala dal pannello Illustrazione',b.x+b.w/2,b.y+Math.min(b.h/2,300)+32);}}
+  x.restore();}
+function drawBody(x,c,g,P,hole,alpha=1){
+  const I=g.inner;x.save();x.beginPath();x.rect(I.x,I.y,I.w,I.h);if(hole)x.rect(hole.x+hole.w,hole.y,-hole.w,hole.h);x.clip('evenodd');x.globalAlpha=alpha;
+  x.fillStyle=paint(x,P.pals,'base',I.x,I.w);x.fillRect(I.x,I.y,I.w,I.h);
+  if(c.style!=='minimal'){const v=x.createLinearGradient(0,I.y,0,I.y+I.h);v.addColorStop(0,'rgba(255,255,255,.14)');v.addColorStop(.5,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.28)');x.fillStyle=v;x.fillRect(I.x,I.y,I.w,I.h);
+    x.globalAlpha=alpha*(c.style==='classic'?1:.75);x.drawImage(texture(),0,0);x.globalAlpha=alpha;}
+  if(c.nyx){const r=x.createRadialGradient(CW/2,CH*.35,60,CW/2,CH*.4,CH*.75);r.addColorStop(0,'rgba(255,255,255,.12)');r.addColorStop(1,'rgba(10,10,40,.55)');x.fillStyle=r;x.fillRect(I.x,I.y,I.w,I.h);x.drawImage(stars(),0,0);}
+  if(c.snow){const r=seeded(5);x.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<500;i++){x.globalAlpha=alpha*(.3+r()*.7);x.beginPath();x.arc(I.x+r()*I.w,I.y+r()*I.h,r()*2.4+.5,0,7);x.fill();}x.globalAlpha=alpha;
+    const v=x.createLinearGradient(0,I.y,0,I.y+I.h);v.addColorStop(0,'rgba(255,255,255,.35)');v.addColorStop(.3,'rgba(255,255,255,0)');x.fillStyle=v;x.fillRect(I.x,I.y,I.w,I.h);}
+  x.restore();}
+function drawBar(x,c,b,P,alpha=1,round){
+  const st=c.style;x.save();x.globalAlpha=alpha;const fill=paint(x,P.pals,'light',b.x,b.w),edge=paint(x,P.pals,'pin',b.x,b.w,P.acc);
+  if(st==='classic'){x.restore();return;}
+  if(st==='minimal'){rrp(x,b.x,b.y,b.w,b.h,6);x.fillStyle=fill;x.fill();x.lineWidth=3;x.strokeStyle=edge;x.stroke();x.restore();return;}
+  const R=round?b.h/2:b.h*.28;
+  rrp(x,b.x-6,b.y-6,b.w+12,b.h+12,R+6);x.fillStyle='rgba(0,0,0,.6)';x.fill();
+  rrp(x,b.x-3.5,b.y-3.5,b.w+7,b.h+7,R+3.5);x.fillStyle=edge;x.fill();
+  rrp(x,b.x,b.y,b.w,b.h,R);x.fillStyle=fill;x.fill();
+  const gl=x.createLinearGradient(0,b.y,0,b.y+b.h);gl.addColorStop(0,'rgba(255,255,255,.5)');gl.addColorStop(.45,'rgba(255,255,255,.04)');gl.addColorStop(1,'rgba(0,0,0,.14)');x.fillStyle=gl;x.fill();
+  x.restore();}
+function drawBox(x,c,b,P,alpha=1,palsOverride){
+  const pals=palsOverride||P.pals;x.save();x.globalAlpha=alpha;const fill=paint(x,pals,'box',b.x,b.w);
+  if(c.style==='classic'){rrp(x,b.x,b.y,b.w,b.h,10);x.fillStyle=fill;x.fill();x.save();x.clip();rrp(x,b.x-2,b.y-2,b.w+4,b.h+4,12);x.lineWidth=10;x.strokeStyle='rgba(0,0,0,.3)';x.stroke();x.restore();
+    rrp(x,b.x,b.y,b.w,b.h,10);x.lineWidth=2;x.strokeStyle='rgba(0,0,0,.55)';x.stroke();}
+  else{x.fillStyle=c.style==='minimal'?paint(x,pals,'pin',b.x,b.w,P.acc):'rgba(0,0,0,.55)';x.fillRect(b.x-4,b.y-4,b.w+8,b.h+8);x.fillStyle=fill;x.fillRect(b.x,b.y,b.w,b.h);
+    if(c.style!=='minimal'){x.globalAlpha=alpha*.3;x.drawImage(texture(),b.x,b.y,b.w,b.h,b.x,b.y,b.w,b.h);}}
+  x.restore();}
+function drawCrown(x,c,g,P){
+  const t=g.title,x0=t.x-12,x1=t.x+t.w+12,top=Math.max(6,t.y-46),band=Math.max(top+14,t.y-20),mid=CW/2;
+  x.save();x.beginPath();x.moveTo(x0,t.y+t.h*.5);x.lineTo(x0,band+10);x.quadraticCurveTo(x0,band,x0+10,band);x.lineTo(mid-170,band);x.bezierCurveTo(mid-110,band,mid-70,top,mid,top);x.bezierCurveTo(mid+70,top,mid+110,band,mid+170,band);x.lineTo(x1-10,band);x.quadraticCurveTo(x1,band,x1,band+10);x.lineTo(x1,t.y+t.h*.5);x.closePath();
+  x.fillStyle=paint(x,P.pals,'base',x0,x1-x0);x.fill();x.save();x.clip();x.globalAlpha=.8;x.drawImage(texture(),0,0);x.globalAlpha=1;
+  const sh=x.createLinearGradient(0,top,0,t.y+t.h*.5);sh.addColorStop(0,'rgba(255,255,255,.35)');sh.addColorStop(1,'rgba(0,0,0,.25)');x.fillStyle=sh;x.fillRect(x0,top,x1-x0,t.h);x.restore();
+  x.lineWidth=3.5;x.strokeStyle='#d9bd63';x.stroke();x.lineWidth=1.2;x.strokeStyle='rgba(0,0,0,.6)';x.stroke();
+  x.beginPath();x.moveTo(mid,top-2);x.lineTo(mid+13,top+13);x.lineTo(mid,top+28);x.lineTo(mid-13,top+13);x.closePath();x.fillStyle='#f1d988';x.fill();x.strokeStyle='#5b4512';x.lineWidth=2;x.stroke();
+  x.restore();}
+function tintImg(img,w,h,rar,tint){
+  const key=img.src+'|'+Math.round(w)+'|'+rar+'|'+tint;tintImg.c=tintImg.c||new Map();if(tintImg.c.has(key))return tintImg.c.get(key);
+  const pad=4,cv=document.createElement('canvas');cv.width=Math.ceil(w+pad*2);cv.height=Math.ceil(h+pad*2);const x=cv.getContext('2d');
+  const mk=col=>{const t=document.createElement('canvas');t.width=cv.width;t.height=cv.height;const y=t.getContext('2d');y.drawImage(img,pad,pad,w,h);y.globalCompositeOperation='source-in';y.fillStyle=col(y);y.fillRect(0,0,t.width,t.height);return t;};
+  if(!tint){x.drawImage(img,pad,pad,w,h);}
+  else{const R=RAR[rar]||RAR.common;const out=mk(()=>rar==='common'?'#e9e4d8':'#000');for(let a=0;a<8;a++)x.drawImage(out,Math.cos(a*Math.PI/4)*2.6,Math.sin(a*Math.PI/4)*2.6);
+    x.drawImage(mk(y=>{const g=y.createLinearGradient(pad,0,pad+w,0);g.addColorStop(0,R[0]);g.addColorStop(.5,R[1]);g.addColorStop(1,R[2]);return g;}),0,0);}
+  tintImg.c.set(key,cv);return cv;}
+function drawSetSym(x,c,b,sb){
+  const h=sb?sb.h:b.h*.6,cy=sb?sb.y+sb.h/2:b.y+b.h/2,right=sb?sb.x+sb.w:b.x+b.w-14,maxW=sb?sb.w:h*1.9;let img=null;
+  if(c.setSymbol)img=getImg(c.setSymbol);else if(c.setCode){const e=getSvg(`https://svgs.scryfall.io/sets/${encodeURIComponent(c.setCode.trim().toLowerCase())}.svg`);if(e.ok)img=e.img;}
+  if(img){const ar=(img.naturalWidth/img.naturalHeight)||1;let w=h*ar,hh=h;if(w>maxW){w=maxW;hh=w/ar;}const t=tintImg(img,w,hh,c.rarity,c.setTint);x.drawImage(t,right-w-4,cy-hh/2-4);return right-w-8;}
+  const R=RAR[c.rarity]||RAR.common,s=h*.5;x.save();x.beginPath();x.moveTo(right-s,cy-s);x.lineTo(right,cy);x.lineTo(right-s,cy+s);x.lineTo(right-2*s,cy);x.closePath();
+  const g=x.createLinearGradient(right-2*s,0,right,0);g.addColorStop(0,R[0]);g.addColorStop(.5,R[1]);g.addColorStop(1,R[2]);x.fillStyle=g;x.fill();x.lineWidth=2.5;x.strokeStyle=c.rarity==='common'?'#ddd':'#000';x.stroke();x.restore();return right-2*s-8;}
+function drawPT(x,c,b,P,ink,noBox){
+  if(!b||!String(c.pt||'').trim())return;
+  if(noBox){x.save();x.fillStyle=ink;x.textAlign='center';const S=fitLine(x,c.pt,c.nameFont,700,b.h*.62,b.w-16);x.font=F(c.nameFont,700,S);x.fillText(c.pt,b.x+b.w/2,b.y+b.h/2+S*.36);x.restore();return;}
+  if(c.style==='classic'){x.save();x.font=F(c.nameFont,700,b.h*.78);x.textAlign='right';x.fillStyle=ink;x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=ink==='#fff'?4:0;x.fillText(c.pt,b.x+b.w-6,b.y+b.h*.78);x.restore();return;}
+  drawBar(x,c,b,P,1);x.save();x.fillStyle=c.ov.title||'#111';x.textAlign='center';const S=fitLine(x,c.pt,c.nameFont,700,b.h*.62,b.w-20);x.font=F(c.nameFont,700,S);x.fillText(c.pt,b.x+b.w/2,b.y+b.h/2+S*.36);x.restore();}
+function shield(x,cx,cy,w,h,sign){
+  x.beginPath();
+  if(sign>0){x.moveTo(cx,cy-h/2-10);x.lineTo(cx+w/2,cy-h/2+6);x.lineTo(cx+w/2,cy+h/2);x.lineTo(cx-w/2,cy+h/2);x.lineTo(cx-w/2,cy-h/2+6);}
+  else if(sign<0){x.moveTo(cx-w/2,cy-h/2);x.lineTo(cx+w/2,cy-h/2);x.lineTo(cx+w/2,cy+h/2-6);x.lineTo(cx,cy+h/2+10);x.lineTo(cx-w/2,cy+h/2-6);}
+  else{x.moveTo(cx-w/2,cy-h/2);x.lineTo(cx+w/2,cy-h/2);x.quadraticCurveTo(cx+w/2+8,cy,cx+w/2,cy+h/2);x.lineTo(cx-w/2,cy+h/2);x.quadraticCurveTo(cx-w/2-8,cy,cx-w/2,cy-h/2);}
+  x.closePath();}
+function loyIcon(x,c,cost,cx,cy){
+  const s=String(cost).trim().replace(/^-/,'−'),sign=/^\+/.test(s)?1:/^−/.test(s)?-1:0;
+  x.save();shield(x,cx,cy,70,50,sign);x.fillStyle='#151515';x.fill();x.lineWidth=3;x.strokeStyle='#d8d0bd';x.stroke();
+  x.fillStyle='#fff';x.textAlign='center';const S=fitLine(x,s,c.nameFont,700,30,62);x.font=F(c.nameFont,700,S);x.fillText(s,cx,cy+S*.36);x.restore();}
+
+/* layout speciali */
+function rowsFit(x,c,items,w,boxH,padMin,maxS){
+  const fam=c.textFont;let S=maxS||+c.textMax||38,Ls;
+  for(;S>=11;S--){Ls=items.map(t=>layoutRich(x,t,[],S,fam,w));const sum=Ls.reduce((a,L)=>a+L.h+S*padMin,0);if(sum<=boxH)break;}
+  const need=Ls.map(L=>L.h+L.S*padMin),extra=Math.max(0,(boxH-need.reduce((a,b)=>a+b,0))/Ls.length);
+  return Ls.map((L,i)=>({L,h:need[i]+extra}));}
+function drawAbilities(x,c,b,P,ink){
+  const ab=(c.abilities||[]).filter(a=>String(a.text||'').trim()||String(a.cost||'').trim());if(!ab.length)return;
+  const tx=b.x+78,tw=b.w-78-16;const rows=rowsFit(x,c,ab.map(a=>tokenize(a.text,c.name,c.remIt)),tw,b.h,.9);let y=b.y;
+  rows.forEach((r,i)=>{x.save();x.globalAlpha=+c.boxAlpha;x.fillStyle=i%2?shade(P.pals[0].box,-.08):P.pals[0].box;x.fillRect(b.x,y,b.w,r.h);x.restore();
+    if(i){x.save();x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=1.5;x.beginPath();x.moveTo(b.x,y);x.lineTo(b.x+b.w,y);x.stroke();x.restore();}
+    const a=ab[i],hasC=String(a.cost||'').trim();const X=hasC?tx:b.x+22,W=hasC?tw:b.w-40;
+    drawRich(x,r.L,X,y+(r.h-r.L.h)/2,W,c.textFont,ink,c.textAlign,c.symStyle);
+    if(hasC)loyIcon(x,c,a.cost,b.x+18,y+r.h/2);y+=r.h;});}
+function drawSaga(x,c,b,P,ink){
+  const fam=c.textFont;drawBox(x,c,b,P,1);
+  const rem=tokenize(c.sagaRem,c.name,false,true);const rl=fitRich(x,rem,[],Math.min(+c.textMax,26),fam,b.w-28,150,11);
+  drawRich(x,rl,b.x+14,b.y+12,b.w-28,fam,ink,'left',c.symStyle);
+  let y=b.y+rl.h+26;x.save();x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=2;x.beginPath();x.moveTo(b.x+10,y-6);x.lineTo(b.x+b.w-10,y-6);x.stroke();x.restore();
+  const ch=(c.chapters||[]).filter(k=>String(k.text||'').trim()||String(k.n||'').trim());if(!ch.length)return;
+  const fl=(c.flavor||'').trim()?tokenize(c.flavor,c.name,c.remIt,true):[];
+  const areaH=b.y+b.h-y-(fl.length?0:0);const rows=rowsFit(x,c,ch.map(k=>tokenize(k.text,c.name,c.remIt)),b.w-82,areaH,1,Math.min(+c.textMax||38,32));
+  rows.forEach((r,i)=>{const nums=String(ch[i].n||'').split(/\s*,\s*/).filter(Boolean);
+    drawRich(x,r.L,b.x+70,y+(r.h-r.L.h)/2,b.w-82,fam,ink,c.textAlign,c.symStyle);
+    const hh=46,tot=nums.length*(hh+6)-6;nums.forEach((n,j)=>{const cy=y+r.h/2-tot/2+j*(hh+6)+hh/2,cx=b.x+30;x.save();x.beginPath();
+      for(let k=0;k<6;k++){const a=Math.PI/3*k;x.lineTo(cx+Math.cos(a)*28,cy+Math.sin(a)*24);}x.closePath();x.fillStyle='#1b1b1b';x.fill();x.lineWidth=2.5;x.strokeStyle='#d8d0bd';x.stroke();
+      x.fillStyle='#fff';x.textAlign='center';const S=fitLine(x,n,'Cinzel',700,24,44);x.font=F('Cinzel',700,S);x.fillText(n,cx,cy+S*.36);x.restore();});
+    if(i<rows.length-1){x.save();x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=1.5;x.beginPath();x.moveTo(b.x+64,y+r.h);x.lineTo(b.x+b.w-10,y+r.h);x.stroke();x.restore();}
+    y+=r.h;});}
+function drawAdventure(x,c,b,P,ink,tInk,maxS){
+  const advCols=[...new Set(symList(c.adv.cost).join('').toUpperCase().replace(/[^WUBRG]/g,''))].filter(k=>PAL[k]);
+  const ap=(advCols.length===1?[PAL[advCols[0]]]:advCols.length>1?[PAL.M]:P.pals).map(p=>({...p,box:shade(p.light,.2)}));
+  drawBox(x,c,b,P,1,ap);
+  const tb={x:b.x+8,y:b.y+8,w:b.w-16,h:38};x.save();x.fillStyle=paint(x,ap,'base',tb.x,tb.w);rrp(x,tb.x,tb.y,tb.w,tb.h,8);x.fill();x.restore();
+  const cs=symList(c.adv.cost),d=24,cw=cs.length*(d+3);cs.forEach((s,i)=>drawSym(x,s,tb.x+tb.w-8-cw+i*(d+3)+d/2,tb.y+tb.h/2,d,c.symStyle,true));
+  x.fillStyle='#fff';const S=fitLine(x,c.adv.name,c.nameFont,700,22,tb.w-cw-20);x.font=F(c.nameFont,700,S);x.textAlign='left';x.fillText(c.adv.name,tb.x+10,tb.y+tb.h/2+S*.36);
+  const ty={x:tb.x,y:tb.y+tb.h+5,w:tb.w,h:30};x.save();x.globalAlpha=.6;x.fillStyle=paint(x,ap,'base',ty.x,ty.w);x.fillRect(ty.x,ty.y,ty.w,ty.h);x.restore();
+  x.fillStyle='#fff';const S2=fitLine(x,c.adv.type,c.nameFont,700,19,ty.w-16);x.font=F(c.nameFont,700,S2);x.fillText(c.adv.type,ty.x+8,ty.y+ty.h/2+S2*.36);
+  const by=ty.y+ty.h+8,bh=b.y+b.h-by-8;const L=fitRich(x,tokenize(c.adv.rules,c.adv.name,c.remIt),[],Math.min(+c.textMax||38,maxS||99),c.textFont,b.w-28,bh,10);
+  drawRich(x,L,b.x+14,by+(bh-L.h)/2,b.w-28,c.textFont,ink,c.textAlign,c.symStyle);}
+
+/* rendering completo */
+function renderCard(x,c,preview){
+  x.save();x.clearRect(0,0,CW,CH);if(c.rounded){rrp(x,0,0,CW,CH,38);x.clip();}
+  const g=geo(c),P=palettes(c),L=c.layout,st=c.style;
+  const bcol=BORDERS[c.border];x.fillStyle=bcol||P.pals[0].base;x.fillRect(0,0,CW,CH);
+  const replace=isReplace(c),pr=activePreset(c),usePos=!!(pr&&POSL.includes(L));
+  const full=['fullart','token'].includes(L);
+  const ink=c.ov.ink||'#111';
+  let tInk=c.ov.title||'#111';
+  if(st==='classic'&&!c.ov.title)tInk=lum(P.pals[0].base)>.6?'#111':'#fff';
+  const barA=full?.9:1,boxA=full||L==='planeswalker'?+c.boxAlpha:1;
+  if(replace){drawArt(x,c,g.art,preview);if(c.overlay){const o=getImg(c.overlay);if(o)x.drawImage(o,0,0,CW,CH);}if(usePos)drawLayers(x,c,P.keys);}
+  else{
+    if(full)drawArt(x,c,g.art,preview);
+    else if(c.devoid){drawArt(x,c,g.inner,preview);drawBody(x,c,g,P,g.art,.42);}
+    else{drawBody(x,c,g,P,null);drawArt(x,c,g.art,preview);}
+    if(!full){x.save();x.lineWidth=st==='minimal'?0:3;if(x.lineWidth){x.strokeStyle='rgba(0,0,0,.85)';x.strokeRect(g.art.x-1.5,g.art.y-1.5,g.art.w+3,g.art.h+3);}
+      if(st==='classic'){x.lineWidth=3;x.strokeStyle='rgba(255,255,255,.35)';x.strokeRect(g.art.x-5,g.art.y-5,g.art.w+10,g.art.h+10);}x.restore();}
+    if(c.legendary)drawCrown(x,c,g,P);
+    drawBar(x,c,g.title,P,barA,L==='token');
+    drawBar(x,c,g.type,P,barA);
+    if(L==='normal'||L==='fullart'||L==='token'&&g.text)drawBox(x,c,g.text,P,boxA);
+    if(L==='adventure')drawBox(x,c,g.text,P,1);
+    if(c.overlay){const o=getImg(c.overlay);if(o)x.drawImage(o,0,0,CW,CH);}
+    if(usePos)drawLayers(x,c,P.keys);
+  }
+  /* filigrana */
+  if(c.watermark&&g.text&&L!=='saga'){const w=getImg(c.watermark);if(w){const b=g.text,s=Math.min(b.w*.7/w.naturalWidth,b.h*.85/w.naturalHeight);x.save();x.globalAlpha=+c.wmAlpha;x.drawImage(w,b.x+(b.w-w.naturalWidth*s)/2,b.y+(b.h-w.naturalHeight*s)/2,w.naturalWidth*s,w.naturalHeight*s);x.restore();}}
+  /* titolo e costo */
+  const t=g.title,costs=symList(c.cost),cb=g.cost,d=cb?cb.h:Math.round(t.h*.6),gap=d*.1,cw=costs.length?costs.length*(d+gap):0,cR=cb?cb.x+cb.w:t.x+t.w-14,cY=cb?cb.y+cb.h/2:t.y+t.h/2;
+  costs.forEach((s,i)=>drawSym(x,s,cR-cw+i*(d+gap)+d/2+gap/2,cY,d,c.symStyle,true));
+  {let maxW=t.w-30;if(cw&&cY>t.y&&cY<t.y+t.h&&cR-cw<t.x+t.w)maxW=Math.min(maxW,cR-cw-t.x-26);let S=fitLine(x,c.name,c.nameFont,700,t.h*.6*(+c.nameScale||1),maxW);x.font=F(c.nameFont,700,S);x.fillStyle=tInk;
+    x.save();if(tInk==='#fff'){x.shadowColor='rgba(0,0,0,.8)';x.shadowBlur=3;x.shadowOffsetY=1.5;}
+    if(L==='token'&&!costs.length){x.textAlign='center';x.fillText(c.name,t.x+t.w/2,t.y+t.h/2+S*.36);}else{x.textAlign='left';x.fillText(c.name,t.x+16,t.y+t.h/2+S*.36);}x.restore();}
+  /* tipo + simbolo */
+  {const b=g.type,sl=drawSetSym(x,c,b,g.set),sy=g.set?g.set.y+g.set.h/2:b.y+b.h/2;let mw=b.w-30;if(sy>b.y&&sy<b.y+b.h&&sl<b.x+b.w)mw=Math.min(mw,sl-b.x-22);const S=fitLine(x,c.type,c.nameFont,700,b.h*.52*(+c.nameScale||1),mw);x.font=F(c.nameFont,700,S);x.fillStyle=tInk;x.textAlign='left';
+    x.save();if(tInk==='#fff'){x.shadowColor='rgba(0,0,0,.8)';x.shadowBlur=3;x.shadowOffsetY=1.5;}x.fillText(c.type,b.x+16,b.y+b.h/2+S*.36);x.restore();}
+  /* testo */
+  if(L==='planeswalker')drawAbilities(x,c,g.text,P,ink);
+  else if(L==='saga')drawSaga(x,c,g.text,P,ink);
+  else if(g.text){
+    const b=g.text,ptH=String(c.pt||'').trim()&&st!=='classic'&&!usePos?20:0;
+    const Lr=fitRich(x,tokenize(c.rules,c.name,c.remIt),String(c.flavor||'').trim()?tokenize(c.flavor,c.name,false,true):[],+c.textMax||38,c.textFont,b.w-36,b.h-24-ptH,10);
+    if(L==='adventure')drawAdventure(x,c,g.adv,P,ink,tInk,Lr.S);
+    drawRich(x,Lr,b.x+18,b.y+12+(b.h-24-ptH-Lr.h)/2,b.w-36,c.textFont,ink,c.textAlign,c.symStyle);}
+  /* forza/costituzione o fedeltà */
+  if(L==='planeswalker'){if(String(c.loyalty||'').trim()){const b=g.pt;x.save();const cx=b.x+b.w/2,cy=b.y+b.h/2;x.beginPath();x.moveTo(cx-b.w/2,cy-b.h/2+6);x.quadraticCurveTo(cx,cy-b.h/2-6,cx+b.w/2,cy-b.h/2+6);x.lineTo(cx+b.w/2,cy+b.h*.15);x.quadraticCurveTo(cx+b.w/2,cy+b.h/2,cx,cy+b.h/2+6);x.quadraticCurveTo(cx-b.w/2,cy+b.h/2,cx-b.w/2,cy+b.h*.15);x.closePath();
+    x.fillStyle='#151515';x.fill();x.lineWidth=3.5;x.strokeStyle='#d8d0bd';x.stroke();x.fillStyle='#fff';x.textAlign='center';const S=fitLine(x,c.loyalty,c.nameFont,700,40,b.w-20);x.font=F(c.nameFont,700,S);x.fillText(c.loyalty,cx,cy+S*.38);x.restore();}}
+  else drawPT(x,c,L==='saga'?{x:560,y:966,w:128,h:48}:g.pt,P,tInk,replace);
+  /* informazioni in basso */
+  {const dark=c.border==='white'||c.border==='silver'||(c.border==='none'&&lum(P.pals[0].base)>.6);const col=c.ov.info||(dark?'#111':'#f1eee6');
+    const rl={common:'C',uncommon:'U',rare:'R',mythic:'M',special:'S'}[c.rarity]||'';
+    x.save();x.fillStyle=col;if(!dark){x.shadowColor='rgba(0,0,0,.9)';x.shadowBlur=3;}x.textAlign='left';
+    const ib=usePos&&g.info?g.info:null,y2=ib?ib.y+ib.h:st==='classic'?CH-14:CH-g.bw-8,y1=y2-22,ix=ib?ib.x:g.bw+30;
+    if(st==='classic'&&!ib){x.textAlign='center';x.font='600 17px Inter, sans-serif';x.fillText(`Illus. ${c.artist||''}`,CW/2,CH-g.bw-14);x.font='500 13px Inter, sans-serif';x.fillText([c.collector,c.copyright,c.proxy?'PROXY – NON IN VENDITA':''].filter(Boolean).join('  ·  '),CW/2,y2+4);}
+    else{x.font='600 17px Inter, sans-serif';x.fillText(`${c.collector||''}  ${rl}`.trim(),ix,y1);
+      x.fillText([[(c.setCode||'').toUpperCase(),c.lang].filter(Boolean).join(' • '),c.artist?'✎ '+c.artist:''].filter(Boolean).join('   '),ix,y2);
+      x.textAlign='right';x.font='500 15px Inter, sans-serif';const right=ib?ib.x+ib.w:CW-g.bw-30-(L==='planeswalker'?120:0);
+      x.fillText([c.copyright,c.proxy?'PROXY – NON IN VENDITA':''].filter(Boolean).join('  ·  '),right,y2);}
+    x.restore();}
+  /* foil */
+  if(c.foil){x.save();x.globalCompositeOperation='soft-light';const fg=x.createLinearGradient(0,0,CW,CH);['#ff5f6d','#ffc371','#fffb7d','#6dffb3','#5fb8ff','#c77dff','#ff5f6d'].forEach((s,i,a)=>fg.addColorStop(i/(a.length-1),s));x.globalAlpha=.55;x.fillStyle=fg;x.fillRect(0,0,CW,CH);
+    x.globalCompositeOperation='overlay';const sh=x.createLinearGradient(0,CH*.2,CW,CH*.6);sh.addColorStop(0,'rgba(255,255,255,0)');sh.addColorStop(.5,'rgba(255,255,255,.35)');sh.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=sh;x.fillRect(0,0,CW,CH);x.restore();}
+  x.restore();}
+
+/* ---------------- stato app ---------------- */
+let C=DEF();
+const S={cards:[],lists:[],cur:null,sf:[],sfNext:null,print:{paper:'A4',land:false,scale:100,gap:0,margin:5,marks:true,black:false,backs:true},fonts:[]};
+const cv=$('#cv'),ctx=cv.getContext('2d');
+let rq=0;function requestRender(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;try{renderCard(ctx,C,true);if(posEdit)drawPosOverlay(ctx);}catch(e){console.error(e);}});}
+let draftT=0;function saveDraft(){clearTimeout(draftT);draftT=setTimeout(()=>store.put('kv',{id:'draft',card:C}).catch(()=>{}),700);}
+
+/* ---------------- editor: form ---------------- */
+const BASEFONTS=['Cinzel','Marcellus SC','Spectral SC','Alegreya Sans SC','Crimson Pro','EB Garamond','Inter'];
+function fillFonts(){const all=[...BASEFONTS,...S.fonts];$$('.fontSel').forEach(s=>{s.innerHTML=all.map(f=>`<option>${esc(f)}</option>`).join('');s.value=getPath(C,s.dataset.k);});}
+const getPath=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
+function setPath(o,p,v){const k=p.split('.');let t=o;for(let i=0;i<k.length-1;i++)t=t[k[i]];t[k[k.length-1]]=v;}
+const fmtO=(k,v)=>k==='boxAlpha'||k==='wmAlpha'?Math.round(v*100)+'%':k==='artZoom'||k==='nameScale'?(+v).toFixed(2)+'×':k==='textMax'?v+'px':(+v).toFixed(2);
+function syncOut(){$$('output[data-o]').forEach(o=>{o.textContent=fmtO(o.dataset.o,getPath(C,o.dataset.o));});}
+function fillForm(){
+  $$('#edForm [data-k]').forEach(el=>{const v=getPath(C,el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else el.value=v??'';});
+  $$('#chips input').forEach(i=>i.checked=C.colors.includes(i.value));
+  renderDyn();renderOv();syncOut();updateLay();updateState();fillPresets();}
+function updateLay(){$$('#edForm [data-lay]').forEach(el=>{el.hidden=!el.dataset.lay.split(' ').includes(C.layout);});}
+function changed(k){requestRender();saveDraft();if(k==='layout')updateLay();syncOut();markDirty();}
+let dirty=false;function markDirty(){dirty=true;updateState();}
+function updateState(){$('#edState').textContent=C.id?(dirty?'Modifiche non salvate':'Salvata nella collezione'):'Non ancora salvata';}
+$('#edForm').addEventListener('input',e=>{const el=e.target;
+  if(el.dataset.ab!=null){C.abilities[+el.dataset.ab][el.dataset.f]=el.value;return changed();}
+  if(el.dataset.ch!=null){C.chapters[+el.dataset.ch][el.dataset.f]=el.value;return changed();}
+  if(el.closest('#chips')){C.colors=$$('#chips input').filter(i=>i.checked).map(i=>i.value);return changed();}
+  if(el.dataset.ov){C.ov[el.dataset.ov]=el.value;renderOv();return changed();}
+  const k=el.dataset.k;if(!k)return;
+  let v=el.type==='checkbox'?el.checked:el.type==='range'?parseFloat(el.value):el.type==='number'?(el.value===''?'':parseFloat(el.value)):el.value;
+  setPath(C,k,v);if(k==='nameFont'||k==='textFont')document.fonts.load(F(v,700,40)).then(requestRender).catch(()=>{});changed(k);});
+$('#chips').innerHTML=['W','U','B','R','G'].map(k=>`<label class="chip" title="${{W:'Bianco',U:'Blu',B:'Nero',R:'Rosso',G:'Verde'}[k]}"><input type="checkbox" value="${k}"><b style="background:${SYMC[k]}">${k}</b></label>`).join('');
+const SYMS=['W','U','B','R','G','C','X','1','2','3','4','T','Q','E','S','W/U','U/B','B/R','R/G','G/W','W/P','2/W'];
+$('#symPal').innerHTML=SYMS.map(s=>`<button type="button" data-ins="{${s}}">${s}</button>`).join('');
+let lastField=null;$('#edForm').addEventListener('focusin',e=>{if(e.target.matches('textarea, input.in:not([type=number])'))lastField=e.target;});
+$('#symPal').addEventListener('mousedown',e=>e.preventDefault());
+$('#symPal').addEventListener('click',e=>{const b=e.target.closest('[data-ins]');if(!b)return;const f=lastField||$('[data-k=rules]');const s=f.selectionStart??f.value.length,en=f.selectionEnd??s;
+  f.value=f.value.slice(0,s)+b.dataset.ins+f.value.slice(en);f.focus();f.selectionStart=f.selectionEnd=s+b.dataset.ins.length;f.dispatchEvent(new Event('input',{bubbles:true}));});
+function renderDyn(){
+  $('#abList').innerHTML=C.abilities.map((a,i)=>`<div class="dyn"><input class="in" data-ab="${i}" data-f="cost" value="${esc(a.cost)}" placeholder="+1" aria-label="Costo"><textarea class="in" rows="2" data-ab="${i}" data-f="text" aria-label="Testo">${esc(a.text)}</textarea><button type="button" class="ib" data-abdel="${i}" title="Rimuovi">×</button></div>`).join('');
+  $('#chList').innerHTML=C.chapters.map((a,i)=>`<div class="dyn"><input class="in" data-ch="${i}" data-f="n" value="${esc(a.n)}" placeholder="I" aria-label="Capitolo"><textarea class="in" rows="2" data-ch="${i}" data-f="text" aria-label="Testo">${esc(a.text)}</textarea><button type="button" class="ib" data-chdel="${i}" title="Rimuovi">×</button></div>`).join('');}
+$('#abAdd').onclick=()=>{C.abilities.push({cost:'+1',text:''});renderDyn();changed();};
+$('#chAdd').onclick=()=>{const R=['I','II','III','IV','V','VI','VII'];C.chapters.push({n:R[C.chapters.length]||'',text:''});renderDyn();changed();};
+$('#edForm').addEventListener('click',e=>{const a=e.target.closest('[data-abdel]'),c=e.target.closest('[data-chdel]');
+  if(a){C.abilities.splice(+a.dataset.abdel,1);renderDyn();changed();}if(c){C.chapters.splice(+c.dataset.chdel,1);renderDyn();changed();}
+  const r=e.target.closest('[data-ovr]');if(r){C.ov[r.dataset.ovr]='';renderOv();changed();}});
+const OVL=[['frame','Cornice'],['pin','Profili e bordi interni'],['bar','Barre nome/tipo'],['box','Riquadro del testo'],['title','Testo nome/tipo'],['ink','Testo regole'],['info','Info in basso']];
+function renderOv(){const P=palettes({...C,ov:{}});const def={frame:P.pals[0].base,pin:P.pals[0].pin,bar:P.pals[0].light,box:P.pals[0].box,title:'#111111',ink:'#111111',info:'#f1eee6'};
+  $('#ovBox').innerHTML=OVL.map(([k,l])=>`<div class="ovr"><span>${l}</span><input type="color" data-ov="${k}" value="${C.ov[k]||def[k]}" aria-label="${l}"><button type="button" class="btn sm ${C.ov[k]?'':'on'}" data-ovr="${k}">${C.ov[k]?'Reset':'Auto'}</button></div>`).join('');}
+
+/* immagini dell'editor */
+async function setArtFile(f){if(!f||!/^image\//.test(f.type))return toast('Il file non è un\'immagine','bad');C.art=await readFile(f);C.artZoom=1;C.artX=0;C.artY=0;fillForm();changed();}
+async function setArtUrl(u,quiet){u=u.trim();if(!u)return;try{C.art=await urlToData(u);}catch(e){C.art=u;if(!quiet)toast('Il sito non permette di copiare l\'immagine: la uso dal link (anteprima ok, esportazione forse bloccata).');}
+  C.artZoom=1;C.artX=0;C.artY=0;fillForm();changed();}
+$('#artFile').onchange=e=>{setArtFile(e.target.files[0]);e.target.value='';};
+$('#artUrlBtn').onclick=()=>setArtUrl($('#artUrl').value);
+$('#artReset').onclick=()=>{C.artZoom=1;C.artX=0;C.artY=0;fillForm();changed();};
+$('#artClear').onclick=()=>{C.art='';changed();};
+$('#setFile').onchange=async e=>{const f=e.target.files[0];if(f){C.setSymbol=await readFile(f);changed();}e.target.value='';};
+$('#setClear').onclick=()=>{C.setSymbol='';changed();};
+$('#wmFile').onchange=async e=>{const f=e.target.files[0];if(f){C.watermark=await readFile(f);changed();}e.target.value='';};
+$('#wmClear').onclick=()=>{C.watermark='';changed();};
+$('#fontFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const name=f.name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'Font personale';
+  try{const buf=await readFile(f,'buf');const ff=new FontFace(name,buf);await ff.load();document.fonts.add(ff);if(!S.fonts.includes(name))S.fonts.push(name);await store.put('kv',{id:'font:'+name,name,buf});fillFonts();toast(`Font «${name}» aggiunto`,'ok');}catch(err){toast('Font non valido','bad');}};
+$('#artQBtn').onclick=async()=>{const q=$('#artQ').value.trim();if(!q)return;const box=$('#artPick');box.innerHTML='<p class="mute small">Cerco…</p>';
+  try{const r=await sfGet(`/cards/search?unique=art&q=${encodeURIComponent(q)}`);const items=r.data.flatMap(c=>sfFaces(c).map(f=>({...f,artist:c.artist}))).filter(f=>f.art).slice(0,60);
+    box.innerHTML=items.map((f,i)=>`<img src="${esc(f.art)}" data-i="${i}" alt="${esc(f.name)}" title="${esc(f.name)} — ${esc(f.artist||'')}" loading="lazy">`).join('')||'<p class="mute small">Nessun risultato</p>';
+    box.onclick=e=>{const im=e.target.closest('img');if(!im)return;const f=items[+im.dataset.i];if(f.artist)C.artist=f.artist;setArtUrl(f.art,true);};}
+  catch(e){box.innerHTML=`<p class="mute small">${esc(sfErr(e))}</p>`;}};
+$('#artQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#artQBtn').click();}});
+
+/* preset di cornice */
+let posEdit=false,pdrag=null;
+const WHEN=[['always','Sempre'],['legendary','Solo leggendarie'],['nonlegendary','Solo non leggendarie'],['pt','Solo con F/C'],['nopt','Solo senza F/C'],
+  ['frame:W','Cornice bianca'],['frame:U','Cornice blu'],['frame:B','Cornice nera'],['frame:R','Cornice rossa'],['frame:G','Cornice verde'],['frame:M','Cornice multicolore'],['frame:A','Cornice artefatto'],['frame:V','Cornice veicolo'],['frame:C','Cornice incolore'],['frame:L','Cornice terra']];
+const psTimers={};function savePreset(pr){clearTimeout(psTimers[pr.id]);psTimers[pr.id]=setTimeout(()=>store.put('kv',pr).catch(()=>{}),400);}
+function guessWhen(n){n=n.toLowerCase();if(/legend|crown|corona/.test(n))return 'legendary';if(/(^|[^a-z])pt([^a-z]|$)|power|forza/.test(n))return 'pt';
+  const m=n.match(/(^|[^a-z])(w|u|b|r|g|m|a|c|l|v|white|blue|black|red|green|gold|multi|artifact|colorless|land|vehicle)([^a-z]|$)/);
+  if(m){const k={white:'W',blue:'U',black:'B',red:'R',green:'G',gold:'M',multi:'M',artifact:'A',colorless:'C',land:'L',vehicle:'V'}[m[2]]||m[2].toUpperCase();return 'frame:'+k;}return 'always';}
+function fillPresets(){const s=$('#psSel');const pr=activePreset(C);
+  s.innerHTML='<option value="">Nessuno — cornice disegnata</option>'+[...PRESETS.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  s.value=pr?pr.id:'';$('#psBody').hidden=!pr;['psRen','psDup','psDel'].forEach(id=>$('#'+id).disabled=!pr);
+  if(!pr&&posEdit){posEdit=false;$('#posEdit').checked=false;}
+  if(pr){$('#psMode').value=pr.mode;renderLayers(pr);renderPos(pr);}
+  $('#legacyOv').innerHTML=C.overlay?'<p class="mute small">Questa carta usa una cornice singola caricata con la versione precedente.</p><div class="row"><button type="button" class="btn sm" data-legconv>Trasforma in preset</button><button type="button" class="btn sm ghost bad" data-legdel>Rimuovi</button></div>':'';}
+function renderLayers(pr){$('#psLayers').innerHTML=pr.layers.length?pr.layers.map((l,i)=>`<div class="lay"><input type="checkbox" data-lon="${l.lid}" ${(C.layerOn||{})[l.lid]===false?'':'checked'} aria-label="Visibile in questa carta"><img src="${esc(l.src)}" alt=""><input class="in" data-lname="${l.lid}" value="${esc(l.name)}" aria-label="Nome livello">
+    <div class="lw"><select class="in" data-lwhen="${l.lid}" aria-label="Quando mostrarlo">${WHEN.map(([v,t])=>`<option value="${v}" ${(l.when||'always')===v?'selected':''}>${t}</option>`).join('')}</select><button type="button" class="ib" data-lmv="${i}" data-d="-1" ${i?'':'disabled'} aria-label="Più in basso">↑</button><button type="button" class="ib" data-lmv="${i}" data-d="1" ${i<pr.layers.length-1?'':'disabled'} aria-label="Più in alto">↓</button><button type="button" class="ib" data-ldel="${i}" aria-label="Elimina livello">×</button></div></div>`).join('')
+    :'<p class="mute small">Nessun livello: aggiungi i PNG della cornice.</p>';}
+function renderPos(pr){$('#psPos').innerHTML='<b></b><b>X</b><b>Y</b><b>Largh.</b><b>Alt.</b>'+POSK.map(([k,l])=>{const b=pr.pos[k]||{};return `<b>${l}</b>`+['x','y','w','h'].map(f=>`<input class="in" type="number" step="1" data-pos="${k}.${f}" value="${b[f]??''}" aria-label="${l} ${f}">`).join('');}).join('');}
+function newPreset(name){const pr={id:'preset:'+uid(),name,mode:'replace',layers:[],pos:basePos(C),created:Date.now()};PRESETS.set(pr.id,pr);savePreset(pr);C.presetId=pr.id;fillPresets();changed();return pr;}
+$('#psSel').addEventListener('change',e=>{e.stopPropagation();C.presetId=e.target.value;const pr=activePreset(C);
+  if(pr&&pr.fonts){C.nameFont=pr.fonts.nameFont||C.nameFont;C.textFont=pr.fonts.textFont||C.textFont;Object.assign(C.ov,pr.fonts.ov||{});fillForm();}else fillPresets();changed();});
+$('#psNew').onclick=()=>{let i=PRESETS.size+1;const names=new Set([...PRESETS.values()].map(p=>p.name));while(names.has('Preset '+i))i++;newPreset('Preset '+i);$('#psAdd').closest('label').scrollIntoView({block:'nearest'});toast(`Creato «Preset ${i}». Ora aggiungi i PNG; con «Rinomina» cambi il nome.`,'ok');};
+$('#psRen').onclick=async()=>{const pr=activePreset(C);const n=await ask('Rinomina il preset',pr.name);if(!n)return;pr.name=n;savePreset(pr);fillPresets();};
+$('#psDup').onclick=()=>{const pr=activePreset(C);const n={...clone(pr),id:'preset:'+uid(),name:pr.name+' (copia)',created:Date.now()};PRESETS.set(n.id,n);savePreset(n);C.presetId=n.id;fillPresets();changed();};
+$('#psDel').onclick=async()=>{const pr=activePreset(C);if(!(await confirmBox(`Eliminare il preset «${pr.name}»? Le carte che lo usano torneranno alla cornice disegnata.`)))return;PRESETS.delete(pr.id);await store.del('kv',pr.id);C.presetId='';fillPresets();changed();};
+$('#psMode').addEventListener('change',e=>{e.stopPropagation();const pr=activePreset(C);pr.mode=e.target.value;savePreset(pr);requestRender();});
+$('#psAdd').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const pr=activePreset(C);if(!pr||!fs.length)return;
+  for(const f of fs){if(!/^image\//.test(f.type))continue;const src=await readFile(f);const name=f.name.replace(/\.[^.]+$/,'');pr.layers.push({lid:uid(),name,src,when:guessWhen(name)});}
+  savePreset(pr);renderLayers(pr);requestRender();toast(`${fs.length} livelli aggiunti. Controlla in «Quando mostrarlo» le condizioni che ho dedotto dal nome dei file.`,'ok');};
+$('#psBox').addEventListener('input',e=>{const el=e.target,pr=activePreset(C);
+  if(el.dataset.lon){C.layerOn={...(C.layerOn||{}),[el.dataset.lon]:el.checked};changed();}
+  else if(pr&&el.dataset.lname){const l=pr.layers.find(l=>l.lid===el.dataset.lname);if(l){l.name=el.value;savePreset(pr);}}
+  else if(pr&&el.dataset.lwhen){const l=pr.layers.find(l=>l.lid===el.dataset.lwhen);if(l){l.when=el.value;savePreset(pr);requestRender();}}
+  else if(pr&&el.dataset.pos){const [k,f]=el.dataset.pos.split('.');if(el.value==='')return;pr.pos[k]=pr.pos[k]||{x:0,y:0,w:100,h:40};pr.pos[k][f]=Math.round(+el.value);savePreset(pr);requestRender();}});
+$('#psBox').addEventListener('click',async e=>{const pr=activePreset(C);const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-lmv')){const i=+b.dataset.lmv,j=i+ +b.dataset.d;[pr.layers[i],pr.layers[j]]=[pr.layers[j],pr.layers[i]];savePreset(pr);renderLayers(pr);requestRender();}
+  if(b.hasAttribute('data-ldel')){pr.layers.splice(+b.dataset.ldel,1);savePreset(pr);renderLayers(pr);requestRender();}
+  if(b.hasAttribute('data-legdel')){C.overlay='';fillPresets();changed();}
+  if(b.hasAttribute('data-legconv')){const n=newPreset('Cornice importata');n.mode=C.overlayMode==='replace'?'replace':'over';n.layers.push({lid:uid(),name:'Cornice',src:C.overlay,when:'always'});C.overlay='';savePreset(n);fillPresets();changed();}});
+$('#posEdit').addEventListener('change',e=>{e.stopPropagation();posEdit=e.target.checked;if(posEdit&&!activePreset(C))newPreset('Le mie posizioni');
+  if(posEdit&&!POSL.includes(C.layout))toast('Le posizioni personalizzate valgono solo per Normale, Arte estesa, Avventura e Pedina.');cv.style.cursor=posEdit?'crosshair':'';requestRender();});
+$('#psPosReset').onclick=()=>{const pr=activePreset(C);pr.pos=basePos(C);savePreset(pr);renderPos(pr);requestRender();};
+$('#psFonts').onclick=()=>{const pr=activePreset(C);pr.fonts={nameFont:C.nameFont,textFont:C.textFont,ov:{title:C.ov.title,ink:C.ov.ink,info:C.ov.info}};savePreset(pr);toast('Font e colori del testo memorizzati: verranno applicati quando scegli questo preset.','ok');};
+$('#psExp').onclick=()=>{const pr=activePreset(C);download(new Blob([JSON.stringify({app:'forgia-preset',v:1,preset:pr})],{type:'application/json'}),fname(pr.name)+'.manaforge-preset.json');};
+$('#psImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await readFile(f,'text'));const pr=j.preset;if(j.app!=='forgia-preset'||!pr||!Array.isArray(pr.layers))throw 0;
+  if(PRESETS.has(pr.id))pr.id='preset:'+uid();pr.pos=pr.pos||basePos(C);PRESETS.set(pr.id,pr);savePreset(pr);C.presetId=pr.id;fillPresets();changed();toast(`Preset «${pr.name}» importato`,'ok');}catch(err){toast('File di preset non valido','bad');}};
+function posHit(p){const pr=activePreset(C);if(!pr)return null;for(const [k] of [...POSK].reverse()){const b=pr.pos[k];if(!b)continue;
+  if(Math.abs(p.x-(b.x+b.w))<=22&&Math.abs(p.y-(b.y+b.h))<=22)return {k,rs:true};if(inside(p,b))return {k,rs:false};}return null;}
+function posMove(e){const p=toCv(e);if(!pdrag){const h=posHit(p);cv.style.cursor=h?(h.rs?'nwse-resize':'move'):'crosshair';return;}
+  const pr=activePreset(C),b=pr.pos[pdrag.k],dx=Math.round(p.x-pdrag.p.x),dy=Math.round(p.y-pdrag.p.y);
+  if(pdrag.rs){b.w=Math.max(10,pdrag.b0.w+dx);b.h=Math.max(8,pdrag.b0.h+dy);}else{b.x=pdrag.b0.x+dx;b.y=pdrag.b0.y+dy;}requestRender();}
+function drawPosOverlay(x){const pr=activePreset(C);if(!pr)return;x.save();x.font='700 16px Inter, sans-serif';x.textBaseline='alphabetic';x.textAlign='left';
+  POSK.forEach(([k,l],i)=>{const b=pr.pos[k];if(!b)return;const col=`hsl(${(i*47+10)%360},95%,58%)`;x.strokeStyle='rgba(0,0,0,.6)';x.lineWidth=5;x.strokeRect(b.x,b.y,b.w,b.h);
+    x.strokeStyle=col;x.lineWidth=2.5;x.setLineDash([10,6]);x.strokeRect(b.x,b.y,b.w,b.h);x.setLineDash([]);x.fillStyle=col;x.fillRect(b.x+b.w-14,b.y+b.h-14,14,14);
+    const tw=x.measureText(l).width,ly=b.y>=22?b.y-22:b.y;x.fillRect(b.x,ly,tw+10,22);x.fillStyle='#000';x.fillText(l,b.x+5,ly+16);});x.restore();}
+
+/* drag/zoom dell'arte sull'anteprima */
+let drag=null;const toCv=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*CW/r.width,y:(e.clientY-r.top)*CH/r.height};};
+const inside=(p,b)=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
+cv.addEventListener('pointerdown',e=>{if(posEdit){const h=posHit(toCv(e));if(h){const pr=activePreset(C);pdrag={...h,p:toCv(e),b0:{...pr.pos[h.k]}};cv.setPointerCapture(e.pointerId);}return;}if(!C.art)return;const p=toCv(e),b=artRectFor(C);if(!inside(p,b))return;drag={p,ax:+C.artX,ay:+C.artY,b};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';});
+cv.addEventListener('pointermove',e=>{if(posEdit){posMove(e);return;}if(!drag)return;const p=toCv(e);C.artX=clamp(drag.ax+(p.x-drag.p.x)/drag.b.w,-1,1);C.artY=clamp(drag.ay+(p.y-drag.p.y)/drag.b.h,-1,1);requestRender();});
+cv.addEventListener('pointerup',()=>{if(pdrag){pdrag=null;const pr=activePreset(C);if(pr){savePreset(pr);renderPos(pr);}return;}if(!drag)return;drag=null;cv.style.cursor='';fillForm();changed();});
+cv.addEventListener('wheel',e=>{if(posEdit||!C.art||!inside(toCv(e),artRectFor(C)))return;e.preventDefault();C.artZoom=clamp((+C.artZoom||1)*(e.deltaY<0?1.06:1/1.06),.2,4);requestRender();clearTimeout(cv._w);cv._w=setTimeout(()=>{fillForm();changed();},250);},{passive:false});
+const wrap=$('#cvWrap');
+['dragenter','dragover'].forEach(t=>wrap.addEventListener(t,e=>{e.preventDefault();wrap.classList.add('drag');}));
+['dragleave','drop'].forEach(t=>wrap.addEventListener(t,()=>wrap.classList.remove('drag')));
+wrap.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)return setArtFile(f);const u=e.dataTransfer.getData('text/uri-list')||e.dataTransfer.getData('text/plain');if(u&&/^https?:/.test(u))setArtUrl(u);});
+document.addEventListener('paste',e=>{if(view!=='editor')return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();setArtFile(it.getAsFile());}});
+
+/* salvataggio */
+function renderToCanvas(c){const o=document.createElement('canvas');o.width=CW;o.height=CH;renderCard(o.getContext('2d'),c,false);return o;}
+async function saveCard(copy){
+  let render;try{render=renderToCanvas(C).toDataURL('image/jpeg',.93);}catch(e){toast('Non posso salvare: un\'immagine presa da un link blocca l\'esportazione (CORS). Scaricala e caricala come file.','bad');return null;}
+  if(copy||!C.id)C.id=uid();if(copy)C.name=C.name;const rec={id:C.id,name:C.name,data:clone(C),render,updated:Date.now()};
+  await store.put('cards',rec);const i=S.cards.findIndex(c=>c.id===rec.id);if(i>=0)S.cards[i]=rec;else S.cards.unshift(rec);
+  dirty=false;updateState();saveDraft();refreshMy();refreshLists();toast(copy?'Copia salvata':'Carta salvata nella collezione','ok');return rec;}
+$('#eSave').onclick=()=>saveCard(false);
+$('#eCopy').onclick=()=>saveCard(true);
+$('#eNew').onclick=async()=>{if(dirty&&!(await confirmBox('Scartare le modifiche non salvate?','Nuova carta')))return;C=DEF();C.art='';dirty=false;fillForm();requestRender();saveDraft();};
+$('#ePng').onclick=()=>{try{renderToCanvas(C).toBlob(b=>download(b,fname(C.name)+'.png'),'image/png');}catch(e){toast('Esportazione bloccata da un\'immagine presa da link (CORS). Caricala come file.','bad');}};
+$('#eAdd').onclick=async()=>{const rec=C.id&&!dirty?S.cards.find(c=>c.id===C.id):await saveCard(false);if(!rec)return;addToList($('#eList').value,{kind:'custom',cardId:rec.id,name:rec.name});};
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&view==='editor'){e.preventDefault();saveCard(false);}});
+
+/* ---------------- Scryfall ---------------- */
+const SF='https://api.scryfall.com';let sfChain=Promise.resolve();
+function sfGet(url,opt={}){const run=async()=>{const r=await fetch(url.startsWith('http')?url:SF+url,{...opt,headers:{Accept:'application/json',...(opt.headers||{})}});const j=await r.json().catch(()=>null);
+  if(!r.ok){const e=new Error(j?.details||('HTTP '+r.status));e.status=r.status;throw e;}return j;};
+  const p=sfChain.then(run);sfChain=p.catch(()=>{}).then(()=>sleep(110));return p;}
+const isFile=location.protocol==='file:';
+const sfErr=e=>e.status===404?'Nessuna carta trovata.':e instanceof TypeError?(isFile?'Scryfall blocca le richieste da una pagina aperta come file: avvia ManaForge Studio con avvia-forgia (vedi riquadro sopra).':'Scryfall non raggiungibile: controlla la connessione.'):e.message;
+function sfFaces(c){if(c.image_uris)return [{name:c.printed_name||c.name,png:c.image_uris.png,normal:c.image_uris.normal,art:c.image_uris.art_crop}];
+  return (c.card_faces||[]).filter(f=>f.image_uris).map(f=>({name:f.printed_name||f.name,png:f.image_uris.png,normal:f.image_uris.normal,art:f.image_uris.art_crop}));}
+const sfEntry=c=>({kind:'sf',sfId:c.id,name:c.printed_name||c.name,set:c.set,num:c.collector_number,lang:c.lang,faces:sfFaces(c).map(({name,png,normal})=>({name,png,normal}))});
+function sfTiles(list,start){return list.map((c,i)=>{const f=sfFaces(c)[0];return `<div class="tile" data-i="${start+i}" tabindex="0"><img loading="lazy" src="${esc(f?.normal||'')}" alt="${esc(c.name)}"><div class="tact"><button type="button" class="btn sm pri" data-add="${start+i}">+ Lista</button></div><span>${esc(c.printed_name||c.name)} · ${esc(c.set.toUpperCase())}</span></div>`;}).join('');}
+async function sfSearch(more){
+  const info=$('#sfInfo');try{let r;
+    if(more&&S.sfNext)r=await sfGet(S.sfNext);
+    else{const q=$('#sfQ').value.trim();if(!q)return;info.textContent='Cerco…';$('#sfGrid').innerHTML='';S.sf=[];
+      r=await sfGet(`/cards/search?q=${encodeURIComponent(q)}&unique=${$('#sfUnique').value}&order=${$('#sfOrder').value}&include_multilingual=${/lang:/.test(q)}`);}
+    const start=S.sf.length;S.sf.push(...r.data);S.sfNext=r.has_more?r.next_page:null;
+    $('#sfGrid').insertAdjacentHTML('beforeend',sfTiles(r.data,start));
+    info.textContent=`${r.total_cards} risultati${S.sf.length<r.total_cards?` · mostrati ${S.sf.length}`:''}. Clicca una carta per dettagli, stampe alternative e modifica.`;
+    $('#sfMore').hidden=!S.sfNext;}
+  catch(e){info.textContent=sfErr(e);$('#sfMore').hidden=true;}}
+$('#sfForm').onsubmit=e=>{e.preventDefault();sfSearch(false);};
+$('#sfMore').onclick=()=>sfSearch(true);
+let acT=0;$('#sfQ').addEventListener('input',e=>{clearTimeout(acT);const q=e.target.value.trim();if(q.length<2||/[:=<>]/.test(q))return;
+  acT=setTimeout(async()=>{try{const r=await sfGet(`/cards/autocomplete?q=${encodeURIComponent(q)}`);$('#sfAc').innerHTML=r.data.map(n=>`<option value="${esc(n)}">`).join('');}catch(e){}},280);});
+$('#sfGrid').addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(a){e.stopPropagation();addToList($('#sfList').value,sfEntry(S.sf[+a.dataset.add]));return;}
+  const t=e.target.closest('.tile');if(t)openSF(S.sf[+t.dataset.i]);});
+$('#sfGrid').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('tile'))openSF(S.sf[+e.target.dataset.i]);});
+function openSF(c){
+  const faces=sfFaces(c),main=c.card_faces&&!c.oracle_text?c.card_faces:[c];
+  const txt=main.map(f=>[f.printed_name||f.name,f.mana_cost,f.printed_type_line||f.type_line,f.printed_text||f.oracle_text,f.power!=null?f.power+'/'+f.toughness:f.loyalty?'Fedeltà '+f.loyalty:''].filter(Boolean).join('\n')).join('\n\n— — —\n\n');
+  const m=modal(`<div class="det"><div class="detimg">${faces.map(f=>`<img src="${esc(f.normal)}" alt="${esc(f.name)}">`).join('')}</div><div class="detinfo">
+    <h3>${esc(c.printed_name||c.name)}</h3><p class="mute small" style="margin:0">${esc(c.set_name)} (${esc(c.set.toUpperCase())}) · n. ${esc(c.collector_number)} · ${esc(c.lang)} · ${esc(c.rarity)} · illustrata da ${esc(c.artist||'—')}</p>
+    <p class="pre">${esc(txt)}</p>
+    <div class="row"><select class="in sm listSel" style="width:auto"></select><input type="number" class="in sm" value="1" min="1" max="99" data-q aria-label="Quantità"><button type="button" class="btn pri sm" data-a>Aggiungi alla lista</button></div>
+    <div class="row"><button type="button" class="btn sm" data-p>Scegli un'altra stampa</button><button type="button" class="btn sm" data-e>Apri nell'editor</button><a class="btn sm ghost" href="${esc(c.scryfall_uri)}" target="_blank" rel="noopener">Scryfall ↗</a></div>
+    <div class="prints" data-pr></div></div></div>`,{wide:true});
+  fillListSelects(m.el);
+  $('[data-a]',m.el).onclick=()=>{addToList($('.listSel',m.el).value,sfEntry(c),Math.max(1,parseInt($('[data-q]',m.el).value)||1));};
+  $('[data-e]',m.el).onclick=async()=>{toast('Importo nell\'editor…');m.close();C=await sfToCard(c);dirty=true;fillForm();requestRender();saveDraft();go('editor');};
+  $('[data-p]',m.el).onclick=async e=>{const box=$('[data-pr]',m.el);box.innerHTML='<p class="mute small">Carico le stampe…</p>';e.target.disabled=true;
+    try{let r=await sfGet(c.prints_search_uri.replace('unique=prints','unique=prints&include_multilingual=true'));let all=r.data;let n=0;while(r.has_more&&n++<3){r=await sfGet(r.next_page);all=all.concat(r.data);}
+      box.innerHTML=all.map((p,i)=>`<img loading="lazy" data-i="${i}" src="${esc(sfFaces(p)[0]?.normal||'')}" title="${esc(p.set_name)} · ${esc(p.lang)} · n.${esc(p.collector_number)}" alt="${esc(p.set_name)}">`).join('');
+      box.onclick=ev=>{const im=ev.target.closest('img');if(im){m.close();openSF(all[+im.dataset.i]);}};}catch(err){box.innerHTML=`<p class="mute small">${esc(sfErr(err))}</p>`;}};}
+async function sfToCard(card){
+  const c=DEF(),f0=card.card_faces?.[0],main=card.card_faces?f0:card,txt=o=>o.printed_text||o.oracle_text||'';
+  c.name=main.printed_name||main.name;c.cost=main.mana_cost||'';c.type=main.printed_type_line||main.type_line||'';const tx=txt(main);
+  c.flavor=main.flavor_text||'';c.pt=main.power!=null?`${main.power}/${main.toughness}`:'';c.loyalty=main.loyalty||'';
+  c.colors=(main.colors||card.colors||[]).filter(k=>'WUBRG'.includes(k));c.rarity=RAR[card.rarity]?card.rarity:'special';c.setCode=card.set||'';c.collector=card.collector_number||'';c.artist=card.artist||'';c.lang=(card.lang||'en').toUpperCase();
+  c.legendary=/legendary|leggendari/i.test(c.type);c.rules=tx;c.art='';
+  if(/planeswalker/i.test(c.type)){c.layout='planeswalker';c.abilities=tx.split('\n').filter(Boolean).map(l=>{const m=l.match(/^([+−-]?[\dX]+)\s*:\s*(.*)$/);return m?{cost:m[1].replace('-','−'),text:m[2]}:{cost:'',text:l};});}
+  else if(card.layout==='saga'||/\bsaga\b/i.test(c.type)){c.layout='saga';const ls=tx.split('\n').filter(Boolean);if(ls[0]?.startsWith('('))c.sagaRem=ls.shift();c.chapters=ls.map(l=>{const m=l.match(/^([IVX]+(?:\s*,\s*[IVX]+)*)\s*[—–-]\s*(.*)$/);return m?{n:m[1],text:m[2]}:{n:'',text:l};});}
+  else if(/token/.test(card.layout))c.layout='token';
+  else if(card.layout==='adventure'&&card.card_faces?.[1]){const a=card.card_faces[1];c.layout='adventure';c.adv={name:a.printed_name||a.name,cost:a.mana_cost||'',type:a.printed_type_line||a.type_line||'',rules:txt(a)};}
+  else if(card.full_art||card.border_color==='borderless')c.layout='fullart';
+  if(card.border_color&&BORDERS[card.border_color]!==undefined)c.border=card.border_color;else if(card.border_color==='borderless')c.border='none';
+  const iu=card.image_uris||f0?.image_uris;if(iu?.art_crop){try{c.art=await urlToData(iu.art_crop);}catch(e){c.art=iu.art_crop;}}
+  return c;}
+$('#deckBtn').onclick=()=>{
+  const m=modal(`<h3>Importa una lista di carte</h3><p class="mute small">Una carta per riga, nomi in inglese: «4 Lightning Bolt», «1 Sol Ring (C21) 263», «Counterspell». Formati MTGA/Moxfield ok.</p>
+    <form><textarea class="in" rows="12" placeholder="4 Lightning Bolt&#10;1 Sol Ring (C21) 263&#10;1 Delver of Secrets"></textarea><div class="row"><span class="mute small">Nella lista</span><select class="in sm listSel" style="width:auto"></select><span class="grow"></span><button class="btn pri">Importa</button></div><p class="mute small" data-r></p></form>`,{wide:true});
+  fillListSelects(m.el);const f=$('form',m.el);
+  f.onsubmit=async e=>{e.preventDefault();const items=parseDeck($('textarea',f).value);const out=$('[data-r]',f);if(!items.length){out.textContent='Nessuna riga valida.';return;}
+    const btn=$('button.pri',f);btn.disabled=true;const lid=$('.listSel',f).value;let ok=0;const miss=[];
+    for(let i=0;i<items.length;i+=75){const part=items.slice(i,i+75);out.textContent=`Cerco ${Math.min(i+75,items.length)}/${items.length}…`;
+      try{const r=await sfGet('/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:part.map(p=>p.id)})});
+        for(const p of part){const c=r.data.find(c=>matchCard(c,p));if(c){await addToList(lid,sfEntry(c),p.qty,true);ok+=p.qty;}else miss.push(p.line);}}
+      catch(err){part.forEach(p=>miss.push(p.line));out.textContent=sfErr(err);}
+      if(i+75<items.length)await sleep(550);}
+    refreshLists();btn.disabled=false;out.innerHTML=`Aggiunte <b>${ok}</b> carte.${miss.length?`<br>Non trovate (${miss.length}): ${esc(miss.join(' · '))}`:''}`;toast(`Importate ${ok} carte`,'ok');};};
+const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’']/g,"'").trim();
+function matchCard(c,p){if(p.id.set&&p.id.collector_number)return c.set===p.id.set&&String(c.collector_number)===String(p.id.collector_number);
+  const n=nrm(p.name);const okN=nrm(c.name)===n||nrm(c.name.split(' // ')[0])===n||(c.card_faces||[]).some(f=>nrm(f.name)===n);return okN&&(!p.id.set||c.set===p.id.set);}
+function parseDeck(t){const out=[];for(let line of t.split(/\r?\n/)){line=line.trim();if(!line||/^(\/\/|#)/.test(line)||/^(deck|sideboard|commander|companion|maybeboard|mazzo|about|name .*)\s*:?$/i.test(line))continue;
+  let qty=1,rest=line;const m=line.match(/^(\d+)\s*x?\s+(.+)$/i);if(m){qty=+m[1];rest=m[2];}
+  rest=rest.replace(/\s+\*[A-Z]+\*\s*$/i,'').replace(/\s+#\S+$/,'').trim();
+  const s=rest.match(/^(.*?)\s+\(([A-Za-z0-9]{2,6})\)(?:\s+(\S+))?$/);let id,name=rest;
+  if(s){name=s[1];id=s[3]?{set:s[2].toLowerCase(),collector_number:s[3]}:{name:s[1],set:s[2].toLowerCase()};}else id={name:rest.split(' // ')[0]};
+  out.push({qty,id,name,line});}return out;}
+
+/* ---------------- liste e collezione ---------------- */
+const curList=()=>S.lists.find(l=>l.id===S.cur)||S.lists[0];
+async function saveList(l){l.updated=Date.now();await store.put('lists',l);}
+async function ensureList(){if(!S.lists.length){const l={id:uid(),name:'Da stampare',entries:[],created:Date.now()};S.lists.push(l);await saveList(l);}if(!S.lists.some(l=>l.id===S.cur))S.cur=S.lists[0].id;}
+function fillListSelects(root=document){$$('.listSel',root).forEach(s=>{s.innerHTML=S.lists.map(l=>`<option value="${l.id}">${esc(l.name)} (${l.entries.reduce((a,e)=>a+e.qty,0)})</option>`).join('');s.value=S.cur;});}
+document.addEventListener('change',e=>{if(e.target.classList.contains('listSel')){S.cur=e.target.value;store.put('kv',{id:'cur',v:S.cur}).catch(()=>{});refreshLists();}});
+async function addToList(lid,entry,qty=1,quiet){const l=S.lists.find(x=>x.id===lid)||curList();const key=entry.kind==='sf'?'sf:'+entry.sfId:'c:'+entry.cardId;
+  const ex=l.entries.find(e=>e.key===key);if(ex){ex.qty+=qty;if(entry.name)ex.name=entry.name;}else l.entries.push({...entry,key,uid:uid(),qty});
+  await saveList(l);if(!quiet){refreshLists();toast(`${entry.name} → «${l.name}»`,'ok');}}
+function entryThumb(e){if(e.kind==='custom')return S.cards.find(c=>c.id===e.cardId)?.render||'';return e.faces?.[0]?.normal||'';}
+function refreshLists(){fillListSelects();const l=curList();if(!l)return;const n=l.entries.reduce((a,e)=>a+e.qty,0);
+  $('#lSum').textContent=n?`${n} carte, ${l.entries.length} diverse.`:'';
+  $('#lEntries').innerHTML=l.entries.length?l.entries.map((e,i)=>{const miss=e.kind==='custom'&&!S.cards.some(c=>c.id===e.cardId);
+    return `<div class="ent" data-u="${e.uid}"><img src="${esc(entryThumb(e))}" alt=""><div><div class="nm">${esc(e.name)}</div><div class="meta">${e.kind==='sf'?`Scryfall · ${esc(String(e.set||'').toUpperCase())} ${esc(e.num||'')} ${esc(e.lang||'')}${(e.faces||[]).length>1?' · bifronte':''}`:miss?'<span style="color:var(--bad)">Carta personale eliminata</span>':'Carta personale'}</div></div>
+    <div class="q"><button type="button" class="ib" data-d="-1" aria-label="Meno">−</button><b>${e.qty}</b><button type="button" class="ib" data-d="1" aria-label="Più">+</button><button type="button" class="ib" data-m="-1" ${i?'':'disabled'} aria-label="Su">↑</button><button type="button" class="ib" data-m="1" ${i<l.entries.length-1?'':'disabled'} aria-label="Giù">↓</button><button type="button" class="ib" data-x aria-label="Rimuovi">×</button></div></div>`;}).join('')
+    :'<div class="empty">La lista è vuota. Aggiungi carte dal database Scryfall o dalle tue carte.</div>';
+  if(view==='stampa')renderPrint();}
+$('#lEntries').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const l=curList(),i=l.entries.findIndex(x=>x.uid===b.closest('.ent').dataset.u);if(i<0)return;
+  if(b.dataset.d){l.entries[i].qty+= +b.dataset.d;if(l.entries[i].qty<1)l.entries.splice(i,1);}
+  else if(b.dataset.m){const j=i+ +b.dataset.m;[l.entries[i],l.entries[j]]=[l.entries[j],l.entries[i]];}
+  else if(b.hasAttribute('data-x'))l.entries.splice(i,1);
+  await saveList(l);refreshLists();});
+$('#lNew').onclick=async()=>{const n=await ask('Nome della nuova lista','Nuova lista');if(!n)return;const l={id:uid(),name:n,entries:[],created:Date.now()};S.lists.push(l);S.cur=l.id;await saveList(l);refreshLists();};
+$('#lRen').onclick=async()=>{const l=curList();const n=await ask('Rinomina la lista',l.name);if(!n)return;l.name=n;await saveList(l);refreshLists();};
+$('#lDel').onclick=async()=>{const l=curList();if(!(await confirmBox(`Eliminare la lista «${l.name}»?`)))return;S.lists=S.lists.filter(x=>x!==l);await store.del('lists',l.id);await ensureList();refreshLists();};
+$('#lClear').onclick=async()=>{const l=curList();if(!l.entries.length||!(await confirmBox(`Svuotare «${l.name}»?`,'Svuota')))return;l.entries=[];await saveList(l);refreshLists();};
+function refreshMy(){const q=nrm($('#myQ').value);const list=S.cards.filter(c=>!q||nrm(c.name).includes(q)).sort((a,b)=>b.updated-a.updated);
+  $('#myGrid').innerHTML=list.length?list.map(c=>`<div class="tile" data-id="${c.id}"><img src="${esc(c.render)}" alt="${esc(c.name)}"><div class="tact"><button type="button" class="btn sm pri" data-act="add">+ Lista</button></div><span>${esc(c.name)}</span>
+    <div class="row"><button type="button" class="btn sm" data-act="edit">Modifica</button><button type="button" class="btn sm ghost" data-act="dup">Duplica</button><button type="button" class="btn sm ghost bad" data-act="del" aria-label="Elimina">×</button></div></div>`).join('')
+    :`<div class="empty" style="grid-column:1/-1">${S.cards.length?'Nessuna carta con questo nome.':'Nessuna carta salvata. Creane una nell\'Editor e premi «Salva».'}</div>`;}
+$('#myQ').addEventListener('input',refreshMy);
+$('#myGrid').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const rec=S.cards.find(c=>c.id===b.closest('.tile').dataset.id);if(!rec)return;const a=b.dataset.act;
+  if(a==='add')addToList($('#colList').value,{kind:'custom',cardId:rec.id,name:rec.name});
+  if(a==='edit'){if(dirty&&C.id!==rec.id&&!(await confirmBox('Scartare le modifiche nell\'editor?','Apri')))return;C=mergeCard(clone(rec.data));C.id=rec.id;dirty=false;fillForm();requestRender();saveDraft();go('editor');}
+  if(a==='dup'){const n={...clone(rec),id:uid(),name:rec.name+' (copia)',updated:Date.now()};n.data.id=n.id;n.data.name=n.name;await store.put('cards',n);S.cards.unshift(n);refreshMy();}
+  if(a==='del'){if(!(await confirmBox(`Eliminare «${rec.name}» dalla collezione?`)))return;await store.del('cards',rec.id);S.cards=S.cards.filter(c=>c!==rec);if(C.id===rec.id){C.id=null;updateState();}refreshMy();refreshLists();}});
+$('#bkExp').onclick=()=>download(new Blob([JSON.stringify({app:'forgia',v:1,date:new Date().toString(),cards:S.cards,lists:S.lists,presets:[...PRESETS.values()]})],{type:'application/json'}),'manaforge-studio-backup.json');
+$('#bkImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await readFile(f,'text'));if(j.app!=='forgia')throw 0;
+  for(const c of j.cards||[]){await store.put('cards',c);const i=S.cards.findIndex(x=>x.id===c.id);if(i>=0)S.cards[i]=c;else S.cards.push(c);}
+  for(const l of j.lists||[]){await store.put('lists',l);const i=S.lists.findIndex(x=>x.id===l.id);if(i>=0)S.lists[i]=l;else S.lists.push(l);}
+  for(const p of j.presets||[]){await store.put('kv',p);PRESETS.set(p.id,p);}
+  fillPresets();refreshMy();refreshLists();requestRender();toast(`Importate ${(j.cards||[]).length} carte, ${(j.lists||[]).length} liste e ${(j.presets||[]).length} preset`,'ok');}catch(err){toast('File di backup non valido','bad');}};
+
+/* ---------------- stampa ---------------- */
+const PAPERS={A4:[210,297],Letter:[215.9,279.4],A3:[297,420],Legal:[215.9,355.6]};
+function pageGeom(){const P=S.print;let [pw,ph]=PAPERS[P.paper]||PAPERS.A4;if(P.land)[pw,ph]=[ph,pw];const k=(+P.scale||100)/100,cw=63*k,ch=88*k,g=Math.max(0,+P.gap||0),m=Math.max(0,+P.margin||0);
+  const cols=Math.max(1,Math.floor((pw-2*m+g)/(cw+g))),rows=Math.max(1,Math.floor((ph-2*m+g)/(ch+g)));const gw=cols*cw+(cols-1)*g,gh=rows*ch+(rows-1)*g;
+  return {pw,ph,cw,ch,g,cols,rows,per:cols*rows,gw,gh,ox:(pw-gw)/2,oy:(ph-gh)/2};}
+function printSlots(){const l=curList();const out=[];let missing=0;if(!l)return {out,missing};
+  for(const e of l.entries){let srcs=[];if(e.kind==='custom'){const r=S.cards.find(c=>c.id===e.cardId);if(r)srcs=[r.render];else missing++;}else{const f=e.faces||[];srcs=(S.print.backs?f:f.slice(0,1)).map(x=>x.png||x.normal);}
+    for(let q=0;q<e.qty;q++)out.push(...srcs);}return {out,missing};}
+function sheetsHTML(slots,G,mm){
+  const X=v=>mm?v+'mm':(v/G.pw*100)+'%',Y=v=>mm?v+'mm':(v/G.ph*100)+'%';const sheets=[];const pages=Math.ceil(slots.length/G.per);
+  const xs=[],ys=[];for(let c=0;c<G.cols;c++){const a=G.ox+c*(G.cw+G.g);xs.push(a,a+G.cw);}for(let r=0;r<G.rows;r++){const a=G.oy+r*(G.ch+G.g);ys.push(a,a+G.ch);}
+  const ux=[...new Set(xs.map(v=>v.toFixed(3)))].map(Number),uy=[...new Set(ys.map(v=>v.toFixed(3)))].map(Number);
+  for(let p=0;p<pages;p++){let h=`<div class="sheet" style="${mm?`width:${G.pw}mm;height:${G.ph}mm`:`aspect-ratio:${G.pw}/${G.ph}`}">`;
+    const n=Math.min(G.per,slots.length-p*G.per);
+    if(S.print.black){const rows=Math.ceil(n/G.cols),cols=rows>1?G.cols:n;h+=`<div class="blk" style="left:${X(G.ox-1)};top:${Y(G.oy-1)};width:${X(cols*G.cw+(cols-1)*G.g+2)};height:${Y(rows*G.ch+(rows-1)*G.g+2)}"></div>`;}
+    for(let i=0;i<n;i++){const c=i%G.cols,r=Math.floor(i/G.cols);h+=`<img src="${esc(slots[p*G.per+i])}" alt="" style="left:${X(G.ox+c*(G.cw+G.g))};top:${Y(G.oy+r*(G.ch+G.g))};width:${X(G.cw)};height:${Y(G.ch)}">`;}
+    if(S.print.marks){const L=Math.min(5,G.oy-1.5),Lx=Math.min(5,G.ox-1.5);
+      if(L>.5)for(const x of ux){h+=`<i class="cm v" style="left:${X(x)};top:${Y(G.oy-1.5-L)};height:${Y(L)}"></i><i class="cm v" style="left:${X(x)};top:${Y(G.oy+G.gh+1.5)};height:${Y(L)}"></i>`;}
+      if(Lx>.5)for(const y of uy){h+=`<i class="cm h" style="top:${Y(y)};left:${X(G.ox-1.5-Lx)};width:${X(Lx)}"></i><i class="cm h" style="top:${Y(y)};left:${X(G.ox+G.gw+1.5)};width:${X(Lx)}"></i>`;}}
+    sheets.push(h+'</div>');}
+  return {h:sheets.join(''),sheets,pages};}
+function renderPrint(){fillListSelects();const P=S.print;$$('#prForm [data-p]').forEach(el=>{const v=P[el.dataset.p];if(el.type==='checkbox')el.checked=!!v;else el.value=v;});
+  const {out,missing}=printSlots(),G=pageGeom();const {sheets,pages}=sheetsHTML(out,G,false);
+  $('#prSum').textContent=out.length?`${out.length} carte · ${G.cols}×${G.rows} per foglio · ${pages} ${pages===1?'foglio':'fogli'} ${P.paper}${missing?` · ${missing} carte personali non più esistenti saltate`:''}`:'La lista selezionata è vuota.';
+  $('#prPrev').innerHTML=sheets.map((s,i)=>`<div>${s}<div class="pgn">Foglio ${i+1} di ${pages}</div></div>`).join('');}
+$('#prForm').addEventListener('input',e=>{const k=e.target.dataset.p;if(!k)return;S.print[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;store.put('kv',{id:'print',v:S.print}).catch(()=>{});renderPrint();});
+$('#prGo').onclick=async()=>{const {out}=printSlots();if(!out.length)return toast('La lista è vuota','bad');const G=pageGeom();
+  $('#printRoot').innerHTML=sheetsHTML(out,G,true).h;$('#pageStyle').textContent=`@page{size:${G.pw}mm ${G.ph}mm;margin:0}`;
+  const t=toast('Preparo le immagini per la stampa…');await Promise.all($$('#printRoot img').map(i=>i.decode().catch(()=>{})));t.remove();window.print();};
+$('#prPdf').onclick=async()=>{const {out}=printSlots();if(!out.length)return toast('La lista è vuota','bad');const btn=$('#prPdf');btn.disabled=true;const t=toast('Genero il PDF…');
+  try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');const {jsPDF}=window.jspdf;const G=pageGeom();
+    const doc=new jsPDF({unit:'mm',format:[G.pw,G.ph],orientation:G.pw>G.ph?'landscape':'portrait',compress:true});const cache=new Map();const pages=Math.ceil(out.length/G.per);
+    for(let p=0;p<pages;p++){if(p)doc.addPage([G.pw,G.ph],G.pw>G.ph?'landscape':'portrait');const n=Math.min(G.per,out.length-p*G.per);
+      if(S.print.black){const rows=Math.ceil(n/G.cols),cols=rows>1?G.cols:n;doc.setFillColor(0,0,0);doc.rect(G.ox-1,G.oy-1,cols*G.cw+(cols-1)*G.g+2,rows*G.ch+(rows-1)*G.g+2,'F');}
+      for(let i=0;i<n;i++){t.textContent=`Genero il PDF… ${p*G.per+i+1}/${out.length}`;const d=await toJpeg(out[p*G.per+i],cache);const c=i%G.cols,r=Math.floor(i/G.cols);doc.addImage(d,'JPEG',G.ox+c*(G.cw+G.g),G.oy+r*(G.ch+G.g),G.cw,G.ch,undefined,'FAST');}
+      if(S.print.marks){doc.setDrawColor(0);doc.setLineWidth(.2);const L=Math.min(5,G.oy-1.5),Lx=Math.min(5,G.ox-1.5);
+        for(let c=0;c<G.cols;c++)for(const x of [G.ox+c*(G.cw+G.g),G.ox+c*(G.cw+G.g)+G.cw]){if(L>.5){doc.line(x,G.oy-1.5-L,x,G.oy-1.5);doc.line(x,G.oy+G.gh+1.5,x,G.oy+G.gh+1.5+L);}}
+        for(let r=0;r<G.rows;r++)for(const y of [G.oy+r*(G.ch+G.g),G.oy+r*(G.ch+G.g)+G.ch]){if(Lx>.5){doc.line(G.ox-1.5-Lx,y,G.ox-1.5,y);doc.line(G.ox+G.gw+1.5,y,G.ox+G.gw+1.5+Lx,y);}}}}
+    download(doc.output('blob'),fname(curList().name)+' - proxy.pdf');t.remove();toast('PDF pronto','ok');}
+  catch(e){console.error(e);t.remove();toast('PDF non riuscito ('+(e.message||e)+'). Usa «Stampa» e scegli «Salva come PDF».','bad');}
+  btn.disabled=false;};
+async function toJpeg(src,cache){if(cache.has(src))return cache.get(src);let u=src,tmp=null;
+  if(/^https?:/.test(src)){const r=await fetch(src);if(!r.ok)throw new Error('immagine '+r.status);tmp=u=URL.createObjectURL(await r.blob());}
+  const im=new Image();im.src=u;await im.decode();const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');
+  x.fillStyle=S.print.black?'#000':'#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);const d=c.toDataURL('image/jpeg',.92);if(tmp)URL.revokeObjectURL(tmp);cache.set(src,d);return d;}
+
+/* ---------------- navigazione e avvio ---------------- */
+let view='editor';
+function go(v){location.hash=v;}
+function route(){const v=(location.hash.slice(1)||'editor');view=['editor','scryfall','collezione','stampa'].includes(v)?v:'editor';
+  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+view));$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
+  if(view==='stampa')renderPrint();if(view==='collezione'){refreshMy();refreshLists();}if(view==='editor')requestRender();}
+addEventListener('hashchange',route);
+(async()=>{
+  $('#fileWarn').hidden=!isFile;
+  route();fillFonts();fillForm();requestRender();
+  await store.open();
+  try{for(const k of (await store.all('kv'))){if(k.id==='draft'&&k.card)C=mergeCard(k.card);if(k.id==='print')Object.assign(S.print,k.v);if(k.id==='cur')S.cur=k.v;
+    if(k.id.startsWith('preset:'))PRESETS.set(k.id,k);
+    if(k.id.startsWith('font:')){try{const ff=new FontFace(k.name,k.buf);await ff.load();document.fonts.add(ff);S.fonts.push(k.name);}catch(e){}}}}catch(e){}
+  S.cards=await store.all('cards').catch(()=>[]);S.lists=await store.all('lists').catch(()=>[]);S.lists.sort((a,b)=>(a.created||0)-(b.created||0));
+  await ensureList();
+  if(C.id){const r=S.cards.find(c=>c.id===C.id);dirty=!r||JSON.stringify(r.data)!==JSON.stringify(C);}
+  fillFonts();fillForm();refreshMy();refreshLists();route();
+  document.fonts.ready.then(requestRender);document.fonts.addEventListener?.('loadingdone',requestRender);
+  [...new Set(['Cinzel','Crimson Pro',C.nameFont,C.textFont])].forEach(f=>{document.fonts.load(F(f,700,40));document.fonts.load(F(f,400,30,true));document.fonts.load(F(f,400,30));});
+})();
+}
+</script>
+</body>
+</html>
