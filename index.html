@@ -65,6 +65,7 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
   <nav>
     <a href="#editor" data-v="editor">Editor</a>
     <a href="#scryfall" data-v="scryfall">Database Scryfall</a>
+    <a href="#community" data-v="community">Community</a>
     <a href="#collezione" data-v="collezione">Collezione e liste</a>
     <a href="#stampa" data-v="stampa">Stampa proxy</a>
   </nav>
@@ -160,7 +161,7 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
     <details open><summary>Cornice</summary><div class="bd">
       <div class="two">
         <label class="f"><span>Impaginazione</span><select class="in" data-k="layout">
-          <option value="normal">Normale</option><option value="fullart">Arte estesa / borderless</option><option value="planeswalker">Planeswalker</option><option value="saga">Saga</option><option value="adventure">Avventura</option><option value="token">Pedina</option></select></label>
+          <option value="normal">Normale</option><option value="fullart">Arte estesa / borderless</option><option value="planeswalker">Planeswalker</option><option value="saga">Saga</option><option value="adventure">Avventura</option><option value="token">Pedina</option><option value="none">Nulla, nessun layout (solo immagine)</option></select></label>
         <label class="f"><span>Stile</span><select class="in" data-k="style">
           <option value="modern">Moderno</option><option value="classic">Classico (vecchio bordo)</option><option value="minimal">Minimal piatto</option></select></label>
       </div>
@@ -266,7 +267,7 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
     </div>
     <div class="cvwrap" id="cvWrap"><canvas id="cv" width="750" height="1050" aria-label="Anteprima della carta"></canvas></div>
     <div class="pvbar"><select class="in sm listSel" id="eList" style="width:auto"></select><button type="button" class="btn sm" id="eAdd">+ Aggiungi alla lista</button></div>
-    <p class="hint">Trascina sull'illustrazione per spostarla, rotella per lo zoom. In modifica posizioni: trascina un riquadro per spostarlo, il quadratino in basso a destra per ridimensionarlo. PNG a 750×1050 px = 300 dpi a 63×88 mm.</p>
+    <p class="hint">Con l'impaginazione «Nulla» la carta è solo l'immagine, a tutta pagina. Trascina sull'illustrazione per spostarla, rotella per lo zoom. In modifica posizioni: trascina un riquadro per spostarlo, il quadratino in basso a destra per ridimensionarlo. PNG a 750×1050 px = 300 dpi a 63×88 mm.</p>
   </div>
 </div>
 </section>
@@ -317,6 +318,44 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
   <p id="sfInfo" class="mute">Cerca qualsiasi carta: la sintassi completa di Scryfall funziona (set:, t:, c:, cmc:, lang:it, is:fullart…). Per le pedine scegli «Pedine (token)»: puoi anche lasciare vuoto il campo per vederle tutte, oppure scrivere per esempio «goblin» o «treasure».</p>
   <div id="sfGrid" class="grid"></div>
   <div class="row center" style="margin-top:16px"><button type="button" id="sfMore" class="btn" hidden>Carica altri risultati</button></div>
+</section>
+
+<!-- ================= COMMUNITY ================= -->
+<style>
+.cmgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:18px;align-items:start}
+.repo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.repo .u{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:950px){.cmgrid{grid-template-columns:1fr}}
+</style>
+<section id="v-community" class="view">
+  <div class="cmgrid">
+    <div>
+      <form id="cmForm" class="row" autocomplete="off" style="margin-bottom:10px">
+        <input id="cmQ" class="in grow" placeholder="Cerca nelle carte della community: nome, tipo o testo" aria-label="Cerca">
+        <select id="cmRepo" class="in" aria-label="Repository"><option value="">Tutti i repository</option></select>
+        <button class="btn pri">Cerca</button>
+      </form>
+      <p id="cmInfo" class="mute small"></p>
+      <div id="cmGrid" class="grid"></div>
+    </div>
+    <aside class="ctl">
+      <div class="panel ctl" style="gap:10px">
+        <h2>Repository</h2>
+        <p class="mute small" style="margin:0">Un repository è un file JSON pubblico con un elenco di carte e i link alle loro immagini (formato compatibile con Scryfall e Deckmeister). Incolla qui il suo indirizzo.</p>
+        <form id="rpForm" class="row" autocomplete="off"><input id="rpUrl" class="in grow" placeholder="https://…/repo.json" aria-label="Indirizzo del repository"><button class="btn sm pri">Aggiungi</button></form>
+        <div id="rpList"></div>
+        <p class="mute small" style="margin:0">Esempio da provare: <button type="button" class="btn sm ghost" data-ex="https://filedn.eu/lPUcGy7L5V0Bkha5QyKGbLf/repo.json">Drentel's custom cards</button></p>
+      </div>
+      <div class="panel ctl" style="gap:10px">
+        <h2>Pubblica le tue carte</h2>
+        <p class="mute small" style="margin:0">Crea un pacchetto con «Le mie carte»: un <code>repo.json</code> e le immagini. Scompattalo nella cartella <code>community/</code> del tuo repository GitHub: chiunque potrà importarlo in ManaForge Studio o in Deckmeister.</p>
+        <label class="f"><span>Nome del repository</span><input class="in" id="exName" placeholder="Le mie carte custom"></label>
+        <label class="f"><span>Indirizzo pubblico della cartella (dove caricherai i file)</span><input class="in" id="exBase"></label>
+        <div id="exCards" class="ctl" style="gap:4px;max-height:220px;overflow:auto"></div>
+        <div class="row"><button type="button" class="btn sm ghost" id="exAll">Seleziona tutte</button><span class="grow"></span><button type="button" class="btn pri sm" id="exGo">Scarica pacchetto .zip</button></div>
+      </div>
+    </aside>
+  </div>
 </section>
 
 <!-- ================= COLLEZIONE ================= -->
@@ -608,6 +647,7 @@ function geo(c){
   else g={title:{x:56,y:54,w:638,h:62},art:{x:64,y:124,w:622,h:458},type:{x:56,y:590,w:638,h:58},text:{x:66,y:656,w:618,h:302},pt:{x:552,y:930,w:146,h:64}};
   g.bw=bw;g.inner={x:bw,y:bw,w:CW-2*bw,h:CH-2*bw};
   if(L==='fullart'){g.art={...g.inner};}
+  if(L==='none'){g.art={x:0,y:0,w:CW,h:CH};}
   if(L==='planeswalker'){g.title={x:56,y:50,w:638,h:58};g.art={x:44,y:112,w:662,h:852};g.type={x:56,y:600,w:638,h:56};g.text={x:64,y:668,w:622,h:292};g.pt={x:592,y:944,w:112,h:76};}
   if(L==='saga'){g.art={x:386,y:124,w:300,h:770};g.text={x:64,y:124,w:316,h:770};g.type={x:56,y:904,w:638,h:56};}
   if(L==='token'){const has=String(c.rules||'').trim()||String(c.flavor||'').trim();g.title={x:110,y:52,w:530,h:60};g.art={...g.inner};g.type={x:56,y:has?748:872,w:638,h:58};g.text=has?{x:66,y:814,w:618,h:146}:null;}
@@ -616,7 +656,7 @@ function geo(c){
   if(L==='adventure'){g.adv={...g.text,w:Math.round(g.text.w/2)-4};g.text={...g.text,x:g.text.x+g.adv.w+8,w:g.text.w-g.adv.w-8};}
   const ab=c.artBox||{};if([ab.x,ab.y,ab.w,ab.h].every(v=>v!==''&&v!=null&&!isNaN(v))&&+ab.w>0&&+ab.h>0)g.art={x:+ab.x,y:+ab.y,w:+ab.w,h:+ab.h};
   return g;}
-function artRectFor(c){const g=geo(c);return c.devoid&&!['fullart','token'].includes(c.layout)&&!isReplace(c)?g.inner:g.art;}
+function artRectFor(c){const g=geo(c);if(c.layout==='none')return g.art;return c.devoid&&!['fullart','token'].includes(c.layout)&&!isReplace(c)?g.inner:g.art;}
 const PRESETS=new Map();
 const activePreset=c=>c&&c.presetId?PRESETS.get(c.presetId)||null:null;
 const POSK=[['art','Illustrazione'],['title','Nome'],['cost','Costo'],['type','Tipo'],['set','Simbolo esp.'],['text','Testo'],['pt','F/C'],['info','Info in basso']];
@@ -746,6 +786,9 @@ function drawAdventure(x,c,b,P,ink,tInk,maxS){
 function renderCard(x,c,preview){
   x.save();x.clearRect(0,0,CW,CH);if(c.rounded){rrp(x,0,0,CW,CH,38);x.clip();}
   const g=geo(c),P=palettes(c),L=c.layout,st=c.style;
+  if(L==='none'){x.fillStyle='#000';x.fillRect(0,0,CW,CH);drawArt(x,c,g.art,preview);drawLayers(x,c,P.keys);
+    if(c.foil){x.save();x.globalCompositeOperation='soft-light';const fg=x.createLinearGradient(0,0,CW,CH);['#ff5f6d','#ffc371','#fffb7d','#6dffb3','#5fb8ff','#c77dff','#ff5f6d'].forEach((s,i,a)=>fg.addColorStop(i/(a.length-1),s));x.globalAlpha=.55;x.fillStyle=fg;x.fillRect(0,0,CW,CH);x.restore();}
+    x.restore();return;}
   const bcol=BORDERS[c.border];x.fillStyle=bcol||P.pals[0].base;x.fillRect(0,0,CW,CH);
   const replace=isReplace(c),pr=activePreset(c),usePos=!!(pr&&POSL.includes(L));
   const full=['fullart','token'].includes(L);
@@ -1063,13 +1106,101 @@ function parseDeck(t){const out=[];for(let line of t.split(/\r?\n/)){line=line.t
   if(s){name=s[1];id=s[3]?{set:s[2].toLowerCase(),collector_number:s[3]}:{name:s[1],set:s[2].toLowerCase()};}else id={name:rest.split(' // ')[0]};
   out.push({qty,id,name,line});}return out;}
 
+/* ---------------- community: repository ---------------- */
+S.repos=[];
+const fixSyms=t=>String(t||'').replace(/\{([WUBRG])([WUBRG])\}/g,'{$1/$2}').replace(/\{([WUBRGC])P\}/g,'{$1/P}').replace(/\{2([WUBRG])\}/g,'{2/$1}');
+function repoImg(o,base){const u=o&&o.image_uris;if(!u)return '';const v=u.png||u.large||u.normal||u.border_crop||u.small||'';try{return v?new URL(v,base).href:'';}catch(e){return '';}}
+function normRepo(json,url){
+  const arr=Array.isArray(json)?json:Array.isArray(json?.data)?json.data:Array.isArray(json?.cards)?json.cards:null;
+  if(!arr)throw new Error('il file non contiene un elenco di carte');
+  const name=(!Array.isArray(json)&&(json.repo_name||json.name))||new URL(url).pathname.split('/').pop()||url;
+  const cards=arr.filter(c=>c&&typeof c==='object'&&c.name).map((c,i)=>{const top=repoImg(c,url);
+    let faces=(c.card_faces||[]).map(f=>({name:f.name||c.name,img:repoImg(f,url)})).filter(f=>f.img);
+    if(!faces.length)faces=top?[{name:c.name,img:top}]:[];
+    const f0=c.card_faces?.[0]||c;
+    return {id:String(c.id??i),name:String(c.name),type:String(c.type_line||f0.type_line||''),text:String(c.oracle_text||(c.card_faces||[]).map(f=>f.oracle_text||'').join('\n//\n')),
+      cost:fixSyms(c.mana_cost||f0.mana_cost||''),pt:(c.power??f0.power)!=null?`${c.power??f0.power}/${c.toughness??f0.toughness}`:'',loyalty:c.loyalty??f0.loyalty??'',
+      flavor:String(c.flavor_text||f0.flavor_text||''),colors:(c.colors||f0.colors||[]).filter(k=>'WUBRG'.includes(k)),faces};}).filter(c=>c.faces.length);
+  return {name:String(name),cards};}
+async function saveRepos(){await store.put('kv',{id:'repos',list:S.repos}).catch(()=>{});}
+async function loadRepo(url,existing){
+  let r;try{r=await fetch(url,{cache:'no-cache'});}catch(e){throw new Error('il server non permette di leggerlo dal browser (CORS) o non è raggiungibile');}
+  if(!r.ok)throw new Error('il server risponde '+r.status);
+  let j;try{j=await r.json();}catch(e){throw new Error('il file non è un JSON valido');}
+  const n=normRepo(j,r.url||url);const rp=existing||{id:uid(),url};Object.assign(rp,{name:n.name,cards:n.cards,fetched:Date.now()});return rp;}
+async function addRepo(url){url=url.trim();if(!/^https?:\/\//i.test(url))return toast('Serve un indirizzo che inizi con https://','bad');
+  if(S.repos.some(r=>r.url===url))return toast('Questo repository è già nella lista');
+  const t=toast('Carico il repository…');try{const rp=await loadRepo(url);S.repos.push(rp);await saveRepos();t.remove();toast(`«${rp.name}»: ${rp.cards.length} carte`,'ok');renderRepos();cmSearch();}
+  catch(e){t.remove();toast('Repository non caricato: '+e.message,'bad');}}
+function renderRepos(){
+  $('#rpList').innerHTML=S.repos.length?S.repos.map(r=>`<div class="repo" data-r="${esc(r.id)}"><div><b>${esc(r.name)}</b> <span class="mute small">· ${r.cards.length} carte</span><div class="u" title="${esc(r.url)}">${esc(r.url)}</div></div>
+    <div class="row" style="gap:4px;flex-wrap:nowrap"><button type="button" class="ib" data-rup title="Aggiorna">↻</button><button type="button" class="ib" data-rdel title="Rimuovi">×</button></div></div>`).join(''):'<p class="mute small">Nessun repository aggiunto.</p>';
+  const sel=$('#cmRepo'),cur=sel.value;sel.innerHTML='<option value="">Tutti i repository</option>'+S.repos.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');sel.value=S.repos.some(r=>r.id===cur)?cur:'';
+  if(!$('#exBase').value){const gh=/\.github\.io$/.test(location.hostname);$('#exBase').value=gh?location.origin+location.pathname.replace(/[^/]*$/,'')+'community/':'';}
+  const sel2=new Set($$('#exCards input:checked').map(i=>i.value));
+  $('#exCards').innerHTML=S.cards.length?S.cards.map(c=>`<label class="chk small"><input type="checkbox" value="${esc(c.id)}" ${sel2.size&&!sel2.has(c.id)?'':'checked'}>${esc(c.name)}</label>`).join(''):'<p class="mute small">Nessuna carta salvata da pubblicare.</p>';
+  if(!$('#cmGrid').children.length)cmSearch();}
+let CM=[];
+function cmSearch(){const q=nrm($('#cmQ').value),rid=$('#cmRepo').value;const terms=q.split(/\s+/).filter(Boolean);
+  CM=[];for(const r of S.repos){if(rid&&r.id!==rid)continue;for(const c of r.cards){const hay=nrm(`${c.name} ${c.type} ${c.text}`);if(terms.every(t=>hay.includes(t)))CM.push({r,c});}}
+  const shown=CM.slice(0,300);
+  $('#cmInfo').textContent=S.repos.length?`${CM.length} carte${CM.length>shown.length?`, mostrate le prime ${shown.length}`:''}. Clicca una carta per i dettagli.`:'Aggiungi un repository a destra per cercare tra le sue carte.';
+  $('#cmGrid').innerHTML=shown.map(({r,c},i)=>`<div class="tile" data-i="${i}" tabindex="0"><img loading="lazy" src="${esc(c.faces[0].img)}" alt="${esc(c.name)}"><div class="tact"><button type="button" class="btn sm pri" data-add="${i}">+ Lista</button></div><span>${esc(c.name)} · ${esc(r.name)}</span></div>`).join('');}
+const repoEntry=(r,c)=>({kind:'repo',repoId:r.id,cardId:c.id,name:c.name,set:r.name,faces:c.faces.map(f=>({name:f.name,png:f.img,normal:f.img}))});
+async function repoToCard(r,c){const d=DEF();Object.assign(d,{name:c.name,cost:c.cost,type:c.type,rules:c.text,flavor:c.flavor,pt:c.pt,loyalty:String(c.loyalty||''),colors:c.colors,layout:'none',artist:'',collector:'',setCode:'',legendary:/legendary|leggendari/i.test(c.type)});
+  try{d.art=await urlToData(c.faces[0].img);}catch(e){d.art=c.faces[0].img;}return d;}
+function openRepoCard(r,c){
+  const m=modal(`<div class="det"><div class="detimg">${c.faces.map(f=>`<img src="${esc(f.img)}" alt="${esc(f.name)}">`).join('')}</div><div class="detinfo">
+    <h3>${esc(c.name)}</h3><p class="mute small" style="margin:0">Dal repository «${esc(r.name)}»</p>
+    <p class="pre">${esc([c.cost,c.type,c.text,c.pt,c.flavor].filter(Boolean).join('\n'))}</p>
+    <div class="row"><select class="in sm listSel" style="width:auto"></select><input type="number" class="in sm" value="1" min="1" max="99" data-q aria-label="Quantità"><button type="button" class="btn pri sm" data-a>Aggiungi alla lista</button></div>
+    <div class="row"><button type="button" class="btn sm" data-e>Apri nell'editor</button><a class="btn sm ghost" href="${esc(c.faces[0].img)}" target="_blank" rel="noopener">Immagine ↗</a></div>
+    <p class="mute small" style="margin:0">Nell'editor si apre con l'impaginazione «Nulla»: l'immagine così com'è. I testi sono già compilati, se vuoi ridisegnarla con una cornice.</p></div></div>`,{wide:true});
+  fillListSelects(m.el);
+  $('[data-a]',m.el).onclick=()=>addToList($('.listSel',m.el).value,repoEntry(r,c),Math.max(1,parseInt($('[data-q]',m.el).value)||1));
+  $('[data-e]',m.el).onclick=async()=>{m.close();C=await repoToCard(r,c);dirty=true;fillForm();requestRender();saveDraft();go('editor');};}
+$('#cmForm').onsubmit=e=>{e.preventDefault();cmSearch();};
+$('#cmQ').addEventListener('input',()=>{clearTimeout(cmSearch.t);cmSearch.t=setTimeout(cmSearch,200);});
+$('#cmRepo').onchange=cmSearch;
+$('#cmGrid').addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(a){e.stopPropagation();const x=CM[+a.dataset.add];addToList(curList().id,repoEntry(x.r,x.c));return;}
+  const t=e.target.closest('.tile');if(t){const x=CM[+t.dataset.i];openRepoCard(x.r,x.c);}});
+$('#cmGrid').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('tile')){const x=CM[+e.target.dataset.i];openRepoCard(x.r,x.c);}});
+$('#rpForm').onsubmit=e=>{e.preventDefault();addRepo($('#rpUrl').value).then(()=>{$('#rpUrl').value='';});};
+$('#v-community').addEventListener('click',async e=>{const ex=e.target.closest('[data-ex]');if(ex){addRepo(ex.dataset.ex);return;}
+  const row=e.target.closest('.repo');if(!row)return;const r=S.repos.find(x=>x.id===row.dataset.r);if(!r)return;
+  if(e.target.closest('[data-rdel]')){if(!(await confirmBox(`Rimuovere «${r.name}»? Le carte già nelle liste restano.`,'Rimuovi')))return;S.repos=S.repos.filter(x=>x!==r);await saveRepos();renderRepos();cmSearch();}
+  if(e.target.closest('[data-rup]')){const t=toast('Aggiorno…');try{await loadRepo(r.url,r);await saveRepos();t.remove();toast(`«${r.name}» aggiornato: ${r.cards.length} carte`,'ok');renderRepos();cmSearch();}catch(err){t.remove();toast('Aggiornamento non riuscito: '+err.message,'bad');}}});
+/* esportazione: zip senza compressione (le immagini sono già compresse) */
+function crc32(b){const T=crc32.t||(crc32.t=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})());let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function makeZip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){const nm=enc.encode(f.name),d=f.data,crc=crc32(d);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(h.buffer),nm,d);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+d.length;}
+  const cs=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'});}
+const cmcOf=cost=>symList(cost).reduce((a,s)=>a+(/^\d+$/.test(s)?+s:/^[XYZ]$/i.test(s)?0:s==='½'?.5:/^2\//.test(s)?2:1),0);
+$('#exAll').onclick=()=>{const bx=$$('#exCards input');const all=bx.every(i=>i.checked);bx.forEach(i=>i.checked=!all);};
+$('#exGo').onclick=()=>{const ids=new Set($$('#exCards input:checked').map(i=>i.value));const cards=S.cards.filter(c=>ids.has(c.id));if(!cards.length)return toast('Seleziona almeno una carta','bad');
+  let base=$('#exBase').value.trim();if(base&&!base.endsWith('/'))base+='/';const enc=new TextEncoder();const files=[];
+  const data=cards.map(r=>{const d=r.data||{};const file=`images/${r.id}.jpg`;files.push({name:file,data:Uint8Array.from(atob(r.render.split(',')[1]),ch=>ch.charCodeAt(0))});
+    const o={id:r.id,name:r.name,type:'custom',mana_cost:d.cost||'',cmc:cmcOf(d.cost),type_line:d.type||'',oracle_text:String(d.rules||'').replace(/~/g,r.name),colors:d.colors||[],color_identity:d.colors||[],image_uris:{large:base+file,png:base+file}};
+    if(d.flavor)o.flavor_text=d.flavor;const pt=String(d.pt||'').split('/');if(d.layout!=='planeswalker'&&pt.length===2&&pt[0].trim()){o.power=pt[0].trim();o.toughness=pt[1].trim();}
+    if(d.layout==='planeswalker'){o.loyalty=String(d.loyalty||'');o.oracle_text=(d.abilities||[]).map(a=>(a.cost?a.cost+': ':'')+String(a.text||'').replace(/~/g,r.name)).join('\n');}
+    if(d.artist)o.artist=d.artist;return o;});
+  const name=$('#exName').value.trim()||'Carte custom da ManaForge Studio';
+  files.unshift({name:'repo.json',data:enc.encode(JSON.stringify({repo_name:name,generator:'ManaForge Studio',updated:new Date().toISOString(),data},null,1))});
+  files.push({name:'LEGGIMI.txt',data:enc.encode(`Repository di carte custom generato da ManaForge Studio.\r\n\r\nCarica repo.json e la cartella images/ all'indirizzo:\r\n${base||'(indirizzo non indicato: i link alle immagini sono relativi)'}\r\n\r\nIndirizzo da importare: ${base?base+'repo.json':'<indirizzo della cartella>/repo.json'}\r\n`)});
+  download(makeZip(files),fname(name)+'.zip');toast(`Pacchetto con ${cards.length} carte pronto. Indirizzo da condividere: ${base?base+'repo.json':'(cartella)/repo.json'}`,'ok');};
+
 /* ---------------- liste e collezione ---------------- */
 const curList=()=>S.lists.find(l=>l.id===S.cur)||S.lists[0];
 async function saveList(l){l.updated=Date.now();await store.put('lists',l);}
 async function ensureList(){if(!S.lists.length){const l={id:uid(),name:'Da stampare',entries:[],created:Date.now()};S.lists.push(l);await saveList(l);}if(!S.lists.some(l=>l.id===S.cur))S.cur=S.lists[0].id;}
 function fillListSelects(root=document){$$('.listSel',root).forEach(s=>{s.innerHTML=S.lists.map(l=>`<option value="${l.id}">${esc(l.name)} (${l.entries.reduce((a,e)=>a+e.qty,0)})</option>`).join('');s.value=S.cur;});}
 document.addEventListener('change',e=>{if(e.target.classList.contains('listSel')){S.cur=e.target.value;store.put('kv',{id:'cur',v:S.cur}).catch(()=>{});refreshLists();}});
-async function addToList(lid,entry,qty=1,quiet){const l=S.lists.find(x=>x.id===lid)||curList();const key=entry.kind==='sf'?'sf:'+entry.sfId:entry.kind==='img'?'img:'+entry.imgId:'c:'+entry.cardId;
+async function addToList(lid,entry,qty=1,quiet){const l=S.lists.find(x=>x.id===lid)||curList();const key=entry.kind==='sf'?'sf:'+entry.sfId:entry.kind==='img'?'img:'+entry.imgId:entry.kind==='repo'?'repo:'+entry.repoId+':'+entry.cardId:'c:'+entry.cardId;
   const ex=l.entries.find(e=>e.key===key);if(ex){ex.qty+=qty;if(entry.name)ex.name=entry.name;}else l.entries.push({...entry,key,uid:uid(),qty});
   await saveList(l);if(!quiet){refreshLists();toast(`${entry.name} → «${l.name}»`,'ok');}}
 /* proxy da immagine (link o file) */
@@ -1088,7 +1219,7 @@ function entryThumb(e){if(e.kind==='custom')return S.cards.find(c=>c.id===e.card
 function refreshLists(){fillListSelects();const l=curList();if(!l)return;const n=l.entries.reduce((a,e)=>a+e.qty,0);
   $('#lSum').textContent=n?`${n} carte, ${l.entries.length} diverse.`:'';
   $('#lEntries').innerHTML=l.entries.length?l.entries.map((e,i)=>{const miss=e.kind==='custom'&&!S.cards.some(c=>c.id===e.cardId);
-    return `<div class="ent" data-u="${e.uid}"><img src="${esc(entryThumb(e))}" alt=""><div><div class="nm">${esc(e.name)}</div><div class="meta">${e.kind==='sf'?`Scryfall · ${esc(String(e.set||'').toUpperCase())} ${esc(e.num||'')} ${esc(e.lang||'')}${(e.faces||[]).length>1?' · bifronte':''}`:e.kind==='img'?'Immagine importata':miss?'<span style="color:var(--bad)">Carta personale eliminata</span>':'Carta personale'}</div></div>
+    return `<div class="ent" data-u="${e.uid}"><img src="${esc(entryThumb(e))}" alt=""><div><div class="nm">${esc(e.name)}</div><div class="meta">${e.kind==='sf'?`Scryfall · ${esc(String(e.set||'').toUpperCase())} ${esc(e.num||'')} ${esc(e.lang||'')}${(e.faces||[]).length>1?' · bifronte':''}`:e.kind==='img'?'Immagine importata':e.kind==='repo'?`Community · ${esc(e.set||'')}`:miss?'<span style="color:var(--bad)">Carta personale eliminata</span>':'Carta personale'}</div></div>
     <div class="q"><button type="button" class="ib" data-d="-1" aria-label="Meno">−</button><b>${e.qty}</b><button type="button" class="ib" data-d="1" aria-label="Più">+</button><button type="button" class="ib" data-m="-1" ${i?'':'disabled'} aria-label="Su">↑</button><button type="button" class="ib" data-m="1" ${i<l.entries.length-1?'':'disabled'} aria-label="Giù">↓</button><button type="button" class="ib" data-x aria-label="Rimuovi">×</button></div></div>`;}).join('')
     :'<div class="empty">La lista è vuota. Aggiungi carte dal database Scryfall o dalle tue carte.</div>';
   if(view==='stampa')renderPrint();}
@@ -1167,9 +1298,9 @@ async function toJpeg(src,cache){if(cache.has(src))return cache.get(src);let u=s
 /* ---------------- navigazione e avvio ---------------- */
 let view='editor';
 function go(v){location.hash=v;}
-function route(){const v=(location.hash.slice(1)||'editor');view=['editor','scryfall','collezione','stampa'].includes(v)?v:'editor';
+function route(){const v=(location.hash.slice(1)||'editor');view=['editor','scryfall','community','collezione','stampa'].includes(v)?v:'editor';
   $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+view));$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
-  if(view==='stampa')renderPrint();if(view==='collezione'){refreshMy();refreshLists();}if(view==='editor')requestRender();}
+  if(view==='stampa')renderPrint();if(view==='community')renderRepos();if(view==='collezione'){refreshMy();refreshLists();}if(view==='editor')requestRender();}
 addEventListener('hashchange',route);
 (async()=>{
   $('#fileWarn').hidden=!isFile;
@@ -1177,6 +1308,7 @@ addEventListener('hashchange',route);
   await store.open();
   try{for(const k of (await store.all('kv'))){if(k.id==='draft'&&k.card)C=mergeCard(k.card);if(k.id==='print')Object.assign(S.print,k.v);if(k.id==='cur')S.cur=k.v;
     if(k.id.startsWith('preset:'))PRESETS.set(k.id,k);
+    if(k.id==='repos'&&Array.isArray(k.list))S.repos=k.list;
     if(k.id.startsWith('font:')){try{const ff=new FontFace(k.name,k.buf);await ff.load();document.fonts.add(ff);S.fonts.push(k.name);}catch(e){}}}}catch(e){}
   S.cards=await store.all('cards').catch(()=>[]);S.lists=await store.all('lists').catch(()=>[]);S.lists.sort((a,b)=>(a.created||0)-(b.created||0));
   await ensureList();

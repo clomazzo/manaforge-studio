@@ -6,9 +6,10 @@ Web app per creare carte di Magic: The Gathering personalizzate e stampare proxy
 
 ## Cosa fa
 
-- **Editor di carte**: impaginazioni normale, arte estesa, planeswalker, saga, avventura e pedina; stili moderno, classico e minimal; tutti i colori di cornice, leggendaria, nyx, neve, devoid, foil; simboli di mana nel testo.
+- **Editor di carte**: impaginazioni normale, arte estesa, planeswalker, saga, avventura, pedina e «nulla» (solo immagine); stili moderno, classico e minimal; tutti i colori di cornice, leggendaria, nyx, neve, devoid, foil; simboli di mana nel testo.
 - **Preset di cornice**: carica i tuoi PNG a più livelli, con condizioni (leggendaria, F/C, colore) e posizioni dei riquadri regolabili trascinandole.
 - **Database Scryfall**: ricerca con la sintassi completa, anche di pedine (token), emblemi e piani; stampe alternative, import di decklist, apertura di qualsiasi carta nell'editor.
+- **Community**: importa repository di carte custom (JSON compatibile con Scryfall/Deckmeister), cerca tra le loro carte e pubblica le tue come `repo.json` + immagini.
 - **Collezione e liste**: carte tue e di Scryfall insieme, con quantità, ordine e backup in JSON.
 - **Stampa proxy**: fogli A4/Letter/A3/Legal a 63×88 mm, segni di taglio, fondo nero, retro delle bifronte, stampa diretta o PDF.
 
