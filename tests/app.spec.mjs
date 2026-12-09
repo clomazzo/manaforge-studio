@@ -1,0 +1,154 @@
+import {test, expect} from '@playwright/test';
+import {mockNetwork, trackErrors} from './mock.mjs';
+import {fileURLToPath} from 'node:url';
+const FX = n => fileURLToPath(new URL(`./fixtures/${n}`, import.meta.url));
+
+test.beforeEach(async ({page}) => { await mockNetwork(page); });
+
+async function openDetails(page) { await page.evaluate(() => document.querySelectorAll('#edForm details').forEach(d => d.open = true)); }
+async function setField(page, sel, value) { await page.evaluate(([s, v]) => { const el = document.querySelector(s); el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); }, [sel, value]); }
+const canvasInk = page => page.evaluate(() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 400) if (d[i] + d[i + 1] + d[i + 2] > 60) n++; return n; });
+
+test('editor: ogni impaginazione e stile si disegna senza errori', async ({page}) => {
+  const errs = trackErrors(page);
+  await page.goto('/index.html#editor');
+  const layouts = await page.$$eval('[data-k=layout] option', o => o.map(x => x.value));
+  expect(layouts.length).toBeGreaterThanOrEqual(7);
+  for (const st of ['modern', 'classic', 'minimal']) for (const l of layouts) {
+    await setField(page, '[data-k=style]', st); await setField(page, '[data-k=layout]', l);
+    await page.waitForTimeout(60);
+    expect(await canvasInk(page), `${l}/${st}`).toBeGreaterThan(50);
+  }
+  expect(errs).toEqual([]);
+});
+
+test('editor: salva la carta, esporta il PNG e la mette in lista', async ({page}) => {
+  const errs = trackErrors(page);
+  await page.goto('/index.html#editor');
+  await page.setInputFiles('#artFile', FX('art.jpg'));
+  await page.click('#eSave');
+  await expect(page.locator('#edState')).toHaveText(/Salvata/);
+  const dl = page.waitForEvent('download'); await page.click('#ePng'); expect((await dl).suggestedFilename()).toMatch(/\.png$/);
+  await page.click('#eAdd');
+  await page.click('nav a[data-v=collezione]');
+  await expect(page.locator('#lEntries .ent')).toHaveCount(1);
+  await expect(page.locator('#myGrid .tile')).toHaveCount(1);
+  expect(errs).toEqual([]);
+});
+
+test('scryfall: ricerca, pedine, popup delle stampe e aggiunta', async ({page}) => {
+  const errs = trackErrors(page);
+  await page.goto('/index.html#scryfall');
+  await page.fill('#sfQ', 'bolt'); await page.click('#sfForm button.pri');
+  await expect(page.locator('#sfGrid .tile')).toHaveCount(4);
+  await page.locator('#sfGrid .tile').first().hover(); await page.click('#sfGrid [data-add="0"]');
+  await page.selectOption('#sfKind', 'tokens'); await page.fill('#sfQ', ''); await page.click('#sfForm button.pri');
+  await expect(page.locator('#sfGrid .tile')).toHaveCount(1);
+  await page.selectOption('#sfKind', 'cards'); await page.fill('#sfQ', 'bolt'); await page.click('#sfForm button.pri');
+  await page.locator('#sfGrid .tile').first().click();
+  await page.click('.mdl [data-p]');
+  await expect(page.locator('.mdl.xwide .pcard')).toHaveCount(2);
+  await page.locator('.mdl.xwide .pcard').nth(1).locator('button.pimg').click();
+  await expect(page.locator('.mdl')).toHaveCount(1);
+  expect(errs).toEqual([]);
+});
+
+test('scryfall: import di una decklist', async ({page}) => {
+  await page.goto('/index.html#scryfall');
+  await page.click('#deckBtn');
+  await page.fill('.mdl textarea', '4 Lightning Bolt\n1 Jace, Test Mage (TST) 002\n2 Nonexistent Card\nSideboard\n1 Delver of Secrets');
+  await page.click('.mdl button.pri');
+  await expect(page.locator('.mdl [data-r]')).toContainText('Aggiunte 6 carte');
+  await expect(page.locator('.mdl [data-r]')).toContainText('Nonexistent Card');
+});
+
+test('stampa: fogli, PDF e pagina di stampa', async ({page}) => {
+  const errs = trackErrors(page);
+  await page.goto('/index.html#scryfall');
+  await page.click('#deckBtn'); await page.fill('.mdl textarea', '9 Lightning Bolt\n1 Delver of Secrets'); await page.click('.mdl button.pri');
+  await expect(page.locator('.mdl [data-r]')).toContainText('Aggiunte 10');
+  await page.click('.mdl .x');
+  await page.click('nav a[data-v=stampa]');
+  await expect(page.locator('#prSum')).toContainText('11 carte');
+  const dl = page.waitForEvent('download'); await page.click('#prPdf'); expect((await dl).suggestedFilename()).toMatch(/\.pdf$/);
+  await page.evaluate(() => { window.print = () => { window.__printed = 1; }; });
+  await page.click('#prGo');
+  await expect.poll(() => page.evaluate(() => window.__printed)).toBe(1);
+  expect(await page.locator('#printRoot .sheet').count()).toBe(2);
+  expect(errs).toEqual([]);
+});
+
+test('community: repository, ricerca, editor e pacchetto', async ({page}) => {
+  const errs = trackErrors(page);
+  await page.goto('/index.html#editor'); await page.click('#eSave');
+  await page.click('nav a[data-v=community]');
+  await page.fill('#rpUrl', 'https://repo.example/community/repo.json'); await page.click('#rpForm button');
+  await expect(page.locator('#cmGrid .tile')).toHaveCount(2);
+  await page.fill('#cmQ', 'dragon'); await expect(page.locator('#cmGrid .tile')).toHaveCount(1);
+  await page.fill('#cmQ', ''); await expect(page.locator('#cmGrid .tile')).toHaveCount(2);
+  await page.locator('#cmGrid .tile').first().click(); await page.click('.mdl [data-e]');
+  await expect(page.locator('[data-k=layout]')).toHaveValue('none');
+  await expect(page.locator('[data-k=cost]')).toHaveValue('{R}{R/W}{W}');
+  await page.click('nav a[data-v=community]');
+  await page.fill('#exBase', 'https://example.github.io/x/community');
+  const dl = page.waitForEvent('download'); await page.click('#exGo'); expect((await dl).suggestedFilename()).toMatch(/\.zip$/);
+  expect(errs).toEqual([]);
+});
+
+test('preset: livelli condizionati e posizioni', async ({page}) => {
+  const errs = trackErrors(page);
+  await page.goto('/index.html#editor'); await openDetails(page);
+  await page.click('#psNew');
+  await page.setInputFiles('#psAdd', [FX('frame-red.png'), FX('frame-blue.png'), FX('crown_legend.png')]);
+  await expect(page.locator('.lay')).toHaveCount(3);
+  expect(await page.$$eval('[data-lwhen]', s => s.map(x => x.value))).toEqual(['frame:R', 'frame:U', 'legendary']);
+  await page.check('#posEdit');
+  const box = await page.locator('#cv').boundingBox(), k = box.width / 750;
+  await page.mouse.move(box.x + 300 * k, box.y + 85 * k); await page.mouse.down(); await page.mouse.move(box.x + 300 * k, box.y + 120 * k, {steps: 4}); await page.mouse.up();
+  expect(Number(await page.inputValue('[data-pos="title.y"]'))).toBeGreaterThan(70);
+  expect(errs).toEqual([]);
+});
+
+test('collezione: proxy da immagine', async ({page}) => {
+  await page.goto('/index.html#collezione');
+  await page.fill('#impUrl', 'https://cors.example/card.png');
+  await expect(page.locator('#impPrev img')).toHaveCount(1);
+  await page.fill('#impName', 'Carta importata'); await page.click('#impForm button.pri');
+  await expect(page.locator('#lEntries .ent')).toContainText('Carta importata');
+});
+
+test('editor: annulla e ripristina', async ({page}) => {
+  await page.goto('/index.html#editor');
+  await setField(page, '[data-k=name]', 'Primo nome'); await page.waitForTimeout(500);
+  await setField(page, '[data-k=name]', 'Secondo nome'); await page.waitForTimeout(500);
+  await page.click('#eUndo'); await expect(page.locator('[data-k=name]')).toHaveValue('Primo nome');
+  await page.click('#eUndo'); await expect(page.locator('[data-k=name]')).toHaveValue('Drago della Forgia');
+  await page.click('#eRedo'); await expect(page.locator('[data-k=name]')).toHaveValue('Primo nome');
+  await page.locator('#cv').click({position: {x: 5, y: 5}});
+  await page.keyboard.press('Control+y'); await expect(page.locator('[data-k=name]')).toHaveValue('Secondo nome');
+});
+
+test('scryfall: lingua preferita, pedine collegate e strumenti della lista', async ({page}) => {
+  const errs = trackErrors(page);
+  await page.goto('/index.html#scryfall');
+  await page.selectOption('#sfLang', 'it');
+  await page.fill('#sfQ', 'bolt'); await page.click('#sfForm button.pri');
+  await expect(page.locator('#sfGrid .tile')).toHaveCount(1);
+  await expect(page.locator('#sfGrid .tile span')).toContainText('Fulmine');
+  await page.click('#deckBtn');
+  await page.fill('.mdl textarea', '4 Lightning Bolt\n1 Goblin Maker\n1 Jace, Test Mage');
+  await page.check('.mdl [data-tk]');
+  await page.click('.mdl button.pri');
+  await expect(page.locator('.mdl [data-r]')).toContainText('Aggiunte 6 carte e 1 pedine');
+  await page.click('.mdl .x');
+  await page.click('nav a[data-v=collezione]');
+  await expect(page.locator('#lSum')).toContainText('Creature 1');
+  await expect(page.locator('#lSum')).toContainText('Pedine 1');
+  await expect(page.locator('#lEntries .ent').first()).toContainText('Fulmine');
+  await page.selectOption('#lSort', 'name');
+  await expect(page.locator('#lEntries .ent .nm').first()).toHaveText('Fulmine');
+  const dl = page.waitForEvent('download'); await page.click('#lTxt');
+  const txt = await (await dl).path().then(p => import('node:fs').then(fs => fs.readFileSync(p, 'utf8')));
+  expect(txt).toContain('4 Lightning Bolt (TST) 011');
+  expect(errs).toEqual([]);
+});

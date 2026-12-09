@@ -260,6 +260,7 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
   <div class="pvcol">
     <div class="pvbar">
       <span id="edState" class="mute small">Non salvata</span>
+      <button type="button" class="btn sm ghost" id="eUndo" title="Annulla (Ctrl+Z)" aria-label="Annulla">↶</button><button type="button" class="btn sm ghost" id="eRedo" title="Ripristina (Ctrl+Y)" aria-label="Ripristina">↷</button>
       <button type="button" class="btn sm ghost" id="eNew">Nuova</button>
       <button type="button" class="btn sm pri" id="eSave">Salva</button>
       <button type="button" class="btn sm" id="eCopy">Salva copia</button>
@@ -305,6 +306,7 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
     <form id="sfForm" class="row" autocomplete="off">
       <input id="sfQ" class="in grow" list="sfAc" placeholder="Nome della carta o sintassi Scryfall, es.  t:dragon c:r   oppure   lang:it fulmine">
       <datalist id="sfAc"></datalist>
+      <select id="sfLang" class="in" aria-label="Lingua preferita delle stampe"></select>
       <select id="sfKind" class="in" aria-label="Cosa cercare"><option value="cards">Carte</option><option value="tokens">Pedine (token)</option><option value="all">Tutto: carte, pedine, emblemi, piani…</option></select>
       <select id="sfUnique" class="in"><option value="cards">Una per carta</option><option value="prints">Tutte le stampe</option><option value="art">Illustrazioni diverse</option></select>
       <select id="sfOrder" class="in"><option value="name">Nome</option><option value="released">Data</option><option value="set">Espansione</option><option value="rarity">Rarità</option><option value="edhrec">Popolarità EDH</option><option value="cmc">Valore di mana</option></select>
@@ -400,6 +402,8 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
         </form>
       </details>
       <p id="lSum" class="mute small"></p>
+      <div class="row" id="lTools" style="margin-bottom:6px"><select class="in sm" id="lSort" style="width:auto" aria-label="Ordina la lista"><option value="">Ordina per…</option><option value="name">Nome</option><option value="type">Tipo</option><option value="color">Colore</option><option value="cmc">Valore di mana</option><option value="kind">Provenienza</option></select>
+        <button type="button" class="btn sm" id="lTok">Aggiungi pedine collegate</button><button type="button" class="btn sm ghost" id="lCopy">Copia decklist</button><button type="button" class="btn sm ghost" id="lTxt">Scarica .txt</button></div>
       <div id="lEntries"></div>
       <div class="row" style="margin-top:12px"><button type="button" class="btn sm ghost bad" id="lClear">Svuota lista</button><span class="grow"></span><a class="btn sm pri" href="#stampa">Vai alla stampa →</a></div>
     </div>
@@ -852,7 +856,7 @@ function renderCard(x,c,preview){
 
 /* ---------------- stato app ---------------- */
 let C=DEF();
-const S={cards:[],lists:[],cur:null,sf:[],sfNext:null,print:{paper:'A4',land:false,scale:100,gap:0,margin:5,marks:true,black:false,backs:true},fonts:[]};
+const S={prefs:{lang:''},cards:[],lists:[],cur:null,sf:[],sfNext:null,print:{paper:'A4',land:false,scale:100,gap:0,margin:5,marks:true,black:false,backs:true},fonts:[]};
 const cv=$('#cv'),ctx=cv.getContext('2d');
 let rq=0;function requestRender(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;try{renderCard(ctx,C,true);if(posEdit)drawPosOverlay(ctx);}catch(e){console.error(e);}});}
 let draftT=0;function saveDraft(){clearTimeout(draftT);draftT=setTimeout(()=>store.put('kv',{id:'draft',card:C}).catch(()=>{}),700);}
@@ -869,7 +873,17 @@ function fillForm(){
   $$('#chips input').forEach(i=>i.checked=C.colors.includes(i.value));
   renderDyn();renderOv();syncOut();updateLay();updateState();fillPresets();}
 function updateLay(){$$('#edForm [data-lay]').forEach(el=>{el.hidden=!el.dataset.lay.split(' ').includes(C.layout);});}
-function changed(k){requestRender();saveDraft();if(k==='layout')updateLay();syncOut();markDirty();}
+function changed(k){requestRender();saveDraft();if(k==='layout')updateLay();syncOut();markDirty();histLater();}
+/* annulla / ripristina: istantanee leggere (le stringhe, anche le immagini, non vengono duplicate) */
+const HIST={st:[],i:-1,lock:false,t:0};
+function snap(o){if(Array.isArray(o))return o.map(snap);if(o&&typeof o==='object'){const r={};for(const k in o)r[k]=snap(o[k]);return r;}return o;}
+function histPush(){HIST.t=0;if(HIST.lock)return;const cur=JSON.stringify({...C,art:C.art.length,overlay:0,watermark:0,setSymbol:0});if(HIST.last===cur&&HIST.st.length)return;HIST.last=cur;
+  HIST.st=HIST.st.slice(0,HIST.i+1);HIST.st.push(snap(C));if(HIST.st.length>100)HIST.st.shift();HIST.i=HIST.st.length-1;updUndo();}
+function histLater(){if(HIST.lock)return;clearTimeout(HIST.t);HIST.t=setTimeout(histPush,400);}
+function histReset(){clearTimeout(HIST.t);HIST.t=0;HIST.st=[snap(C)];HIST.i=0;HIST.last=null;updUndo();}
+function histGo(d){if(HIST.t){clearTimeout(HIST.t);histPush();}const j=HIST.i+d;if(j<0||j>=HIST.st.length)return;HIST.i=j;HIST.lock=true;const id=C.id;C=mergeCard(snap(HIST.st[j]));C.id=id;
+  fillForm();requestRender();saveDraft();markDirty();HIST.lock=false;HIST.last=null;updUndo();}
+function updUndo(){const u=$('#eUndo'),r=$('#eRedo');if(u){u.disabled=HIST.i<=0&&!HIST.t;r.disabled=HIST.i>=HIST.st.length-1;}}
 let dirty=false;function markDirty(){dirty=true;updateState();}
 function updateState(){$('#edState').textContent=C.id?(dirty?'Modifiche non salvate':'Salvata nella collezione'):'Non ancora salvata';}
 $('#edForm').addEventListener('input',e=>{const el=e.target;
@@ -997,14 +1011,20 @@ async function saveCard(copy){
   await store.put('cards',rec);const i=S.cards.findIndex(c=>c.id===rec.id);if(i>=0)S.cards[i]=rec;else S.cards.unshift(rec);
   dirty=false;updateState();saveDraft();refreshMy();refreshLists();toast(copy?'Copia salvata':'Carta salvata nella collezione','ok');return rec;}
 $('#eSave').onclick=()=>saveCard(false);
+$('#eUndo').onclick=()=>histGo(-1);$('#eRedo').onclick=()=>histGo(1);
+document.addEventListener('keydown',e=>{if(view!=='editor'||!(e.ctrlKey||e.metaKey))return;if(e.target.closest('input[type=text],input:not([type]),textarea'))return;const k=e.key.toLowerCase();
+  if(k==='z'&&!e.shiftKey){e.preventDefault();histGo(-1);}else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();histGo(1);}});
 $('#eCopy').onclick=()=>saveCard(true);
-$('#eNew').onclick=async()=>{if(dirty&&!(await confirmBox('Scartare le modifiche non salvate?','Nuova carta')))return;C=DEF();C.art='';dirty=false;fillForm();requestRender();saveDraft();};
+$('#eNew').onclick=async()=>{if(dirty&&!(await confirmBox('Scartare le modifiche non salvate?','Nuova carta')))return;C=DEF();C.art='';dirty=false;fillForm();histReset();requestRender();saveDraft();};
 $('#ePng').onclick=()=>{try{renderToCanvas(C).toBlob(b=>download(b,fname(C.name)+'.png'),'image/png');}catch(e){toast('Esportazione bloccata da un\'immagine presa da link (CORS). Caricala come file.','bad');}};
 $('#eAdd').onclick=async()=>{const rec=C.id&&!dirty?S.cards.find(c=>c.id===C.id):await saveCard(false);if(!rec)return;addToList($('#eList').value,{kind:'custom',cardId:rec.id,name:rec.name});};
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&view==='editor'){e.preventDefault();saveCard(false);}});
 
 /* ---------------- Scryfall ---------------- */
-const SF='https://api.scryfall.com';let sfChain=Promise.resolve();
+const SF='https://api.scryfall.com';
+const LANGS=[['','Lingua: qualsiasi'],['it','Italiano'],['en','Inglese'],['fr','Francese'],['de','Tedesco'],['es','Spagnolo'],['pt','Portoghese'],['ja','Giapponese']],LANGN=Object.fromEntries(LANGS.map(([k,v])=>[k,v.toLowerCase()]));
+async function savePrefs(){await store.put('kv',{id:'prefs',v:S.prefs}).catch(()=>{});}
+async function localPrint(c,L){if(!L||c.lang===L||!c.oracle_id)return c;try{const r=await sfGet(`/cards/search?q=${encodeURIComponent(`oracleid:${c.oracle_id} lang:${L}`)}&unique=prints&order=released&dir=desc&include_multilingual=true`);return r.data?.[0]||c;}catch(e){return c;}}let sfChain=Promise.resolve();
 function sfGet(url,opt={}){const run=async()=>{const r=await fetch(url.startsWith('http')?url:SF+url,{...opt,headers:{Accept:'application/json',...(opt.headers||{})}});const j=await r.json().catch(()=>null);
   if(!r.ok){const e=new Error(j?.details||('HTTP '+r.status));e.status=r.status;throw e;}return j;};
   const p=sfChain.then(run);sfChain=p.catch(()=>{}).then(()=>sleep(110));return p;}
@@ -1012,19 +1032,24 @@ const isFile=location.protocol==='file:';
 const sfErr=e=>e.status===404?'Nessuna carta trovata.':e instanceof TypeError?(isFile?'Scryfall blocca le richieste da una pagina aperta come file: avvia ManaForge Studio con avvia-forgia (vedi riquadro sopra).':'Scryfall non raggiungibile: controlla la connessione.'):e.message;
 function sfFaces(c){if(c.image_uris)return [{name:c.printed_name||c.name,png:c.image_uris.png,normal:c.image_uris.normal,art:c.image_uris.art_crop}];
   return (c.card_faces||[]).filter(f=>f.image_uris).map(f=>({name:f.printed_name||f.name,png:f.image_uris.png,normal:f.image_uris.normal,art:f.image_uris.art_crop}));}
-const sfEntry=c=>({kind:'sf',sfId:c.id,name:c.printed_name||c.name,set:c.set,num:c.collector_number,lang:c.lang,faces:sfFaces(c).map(({name,png,normal})=>({name,png,normal}))});
+const sfEntry=c=>({kind:'sf',sfId:c.id,name:c.printed_name||c.name,set:c.set,num:c.collector_number,lang:c.lang,tl:c.type_line||c.card_faces?.[0]?.type_line||'',cmc:c.cmc??0,ci:c.color_identity||c.colors||[],en:c.name,
+  tokens:(c.all_parts||[]).filter(p=>p.component==='token'&&p.id!==c.id).map(p=>({id:p.id,name:p.name,uri:p.uri})),faces:sfFaces(c).map(({name,png,normal})=>({name,png,normal}))});
 function sfTiles(list,start){return list.map((c,i)=>{const f=sfFaces(c)[0];return `<div class="tile" data-i="${start+i}" tabindex="0"><img loading="lazy" src="${esc(f?.normal||'')}" alt="${esc(c.name)}"><div class="tact"><button type="button" class="btn sm pri" data-add="${start+i}">+ Lista</button></div><span>${esc(c.printed_name||c.name)} · ${esc(c.set.toUpperCase())}</span></div>`;}).join('');}
 async function sfSearch(more){
   const info=$('#sfInfo');try{let r;
     if(more&&S.sfNext)r=await sfGet(S.sfNext);
     else{let q=$('#sfQ').value.trim();const kind=$('#sfKind').value;if(!q&&kind!=='tokens')return;info.textContent='Cerco…';$('#sfGrid').innerHTML='';S.sf=[];
       if(kind==='tokens'&&!/\b(t|type):token\b/i.test(q))q=(q?q+' ':'')+'t:token';
-      r=await sfGet(`/cards/search?q=${encodeURIComponent(q)}&unique=${$('#sfUnique').value}&order=${$('#sfOrder').value}&include_multilingual=${/lang:/.test(q)}&include_extras=${kind!=='cards'}`);}
+      const L=S.prefs.lang,url=qq=>`/cards/search?q=${encodeURIComponent(qq)}&unique=${$('#sfUnique').value}&order=${$('#sfOrder').value}&include_multilingual=${/lang:/.test(qq)}&include_extras=${kind!=='cards'}`;
+      S.sfNote='';if(L&&!/\blang:/i.test(q)){try{r=await sfGet(url(q+' lang:'+L));}catch(e){if(e.status!==404)throw e;S.sfNote=`Nessuna stampa in ${LANGN[L]}: mostro tutte. `;}}
+      if(!r)r=await sfGet(url(q));}
     const start=S.sf.length;S.sf.push(...r.data);S.sfNext=r.has_more?r.next_page:null;
     $('#sfGrid').insertAdjacentHTML('beforeend',sfTiles(r.data,start));
-    info.textContent=`${r.total_cards} risultati${S.sf.length<r.total_cards?` · mostrati ${S.sf.length}`:''}. Clicca una carta per dettagli, stampe alternative e modifica.`;
+    info.textContent=`${S.sfNote||''}${r.total_cards} risultati${S.sf.length<r.total_cards?` · mostrati ${S.sf.length}`:''}. Clicca una carta per dettagli, stampe alternative e modifica.`;
     $('#sfMore').hidden=!S.sfNext;}
   catch(e){info.textContent=sfErr(e);$('#sfMore').hidden=true;}}
+$('#sfLang').innerHTML=LANGS.map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('#sfLang').onchange=e=>{S.prefs.lang=e.target.value;savePrefs();if($('#sfQ').value.trim())sfSearch(false);};
 $('#sfForm').onsubmit=e=>{e.preventDefault();sfSearch(false);};
 $('#sfMore').onclick=()=>sfSearch(true);
 let acT=0;$('#sfQ').addEventListener('input',e=>{clearTimeout(acT);const q=e.target.value.trim();if(q.length<2||/[:=<>]/.test(q))return;
@@ -1038,11 +1063,13 @@ function openSF(c){
   const m=modal(`<div class="det"><div class="detimg">${faces.map(f=>`<img src="${esc(f.normal)}" alt="${esc(f.name)}">`).join('')}</div><div class="detinfo">
     <h3>${esc(c.printed_name||c.name)}</h3><p class="mute small" style="margin:0">${esc(c.set_name)} (${esc(c.set.toUpperCase())}) · n. ${esc(c.collector_number)} · ${esc(c.lang)} · ${esc(c.rarity)} · illustrata da ${esc(c.artist||'—')}</p>
     <p class="pre">${esc(txt)}</p>
+    ${(c.all_parts||[]).some(p=>p.component==='token'&&p.id!==c.id)?`<div class="row"><span class="mute small">Pedine che crea:</span>${c.all_parts.filter(p=>p.component==='token'&&p.id!==c.id).map(p=>`<button type="button" class="btn sm" data-tok="${esc(p.id)}">+ ${esc(p.name)}</button>`).join('')}</div>`:''}
     <div class="row"><select class="in sm listSel" style="width:auto"></select><input type="number" class="in sm" value="1" min="1" max="99" data-q aria-label="Quantità"><button type="button" class="btn pri sm" data-a>Aggiungi alla lista</button></div>
     <div class="row"><button type="button" class="btn sm" data-p>Scegli un'altra stampa</button><button type="button" class="btn sm" data-e>Apri nell'editor</button><a class="btn sm ghost" href="${esc(c.scryfall_uri)}" target="_blank" rel="noopener">Scryfall ↗</a></div></div></div>`,{wide:true});
   fillListSelects(m.el);
   $('[data-a]',m.el).onclick=()=>{addToList($('.listSel',m.el).value,sfEntry(c),Math.max(1,parseInt($('[data-q]',m.el).value)||1));};
-  $('[data-e]',m.el).onclick=async()=>{toast('Importo nell\'editor…');m.close();C=await sfToCard(c);dirty=true;fillForm();requestRender();saveDraft();go('editor');};
+  m.el.addEventListener('click',async ev=>{const b=ev.target.closest('[data-tok]');if(!b)return;b.disabled=true;try{const t=await sfGet('/cards/'+encodeURIComponent(b.dataset.tok));await addToList($('.listSel',m.el).value,sfEntry(t));}catch(err){toast(sfErr(err),'bad');}b.disabled=false;});
+  $('[data-e]',m.el).onclick=async()=>{toast('Importo nell\'editor…');m.close();C=await sfToCard(c);dirty=true;fillForm();histReset();requestRender();saveDraft();go('editor');};
   $('[data-p]',m.el).onclick=()=>openPrints(c,m);}
 /* popup grande con tutte le stampe di una carta */
 async function openPrints(c,parent){
@@ -1086,16 +1113,19 @@ async function sfToCard(card){
   return c;}
 $('#deckBtn').onclick=()=>{
   const m=modal(`<h3>Importa una lista di carte</h3><p class="mute small">Una carta per riga, nomi in inglese: «4 Lightning Bolt», «1 Sol Ring (C21) 263», «Counterspell». Formati MTGA/Moxfield ok.</p>
-    <form><textarea class="in" rows="12" placeholder="4 Lightning Bolt&#10;1 Sol Ring (C21) 263&#10;1 Delver of Secrets"></textarea><div class="row"><span class="mute small">Nella lista</span><select class="in sm listSel" style="width:auto"></select><span class="grow"></span><button class="btn pri">Importa</button></div><p class="mute small" data-r></p></form>`,{wide:true});
+    <form><textarea class="in" rows="12" placeholder="4 Lightning Bolt&#10;1 Sol Ring (C21) 263&#10;1 Delver of Secrets"></textarea><div class="row"><span class="mute small">Nella lista</span><select class="in sm listSel" style="width:auto"></select>${S.prefs.lang&&S.prefs.lang!=='en'?`<label class="chk small"><input type="checkbox" data-lp checked>Usa le stampe in ${esc(LANGN[S.prefs.lang])} quando esistono</label>`:''}<label class="chk small"><input type="checkbox" data-tk>Aggiungi anche le pedine collegate</label><span class="grow"></span><button class="btn pri">Importa</button></div><p class="mute small" data-r></p></form>`,{wide:true});
   fillListSelects(m.el);const f=$('form',m.el);
   f.onsubmit=async e=>{e.preventDefault();const items=parseDeck($('textarea',f).value);const out=$('[data-r]',f);if(!items.length){out.textContent='Nessuna riga valida.';return;}
     const btn=$('button.pri',f);btn.disabled=true;const lid=$('.listSel',f).value;let ok=0;const miss=[];
     for(let i=0;i<items.length;i+=75){const part=items.slice(i,i+75);out.textContent=`Cerco ${Math.min(i+75,items.length)}/${items.length}…`;
       try{const r=await sfGet('/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:part.map(p=>p.id)})});
-        for(const p of part){const c=r.data.find(c=>matchCard(c,p));if(c){await addToList(lid,sfEntry(c),p.qty,true);ok+=p.qty;}else miss.push(p.line);}}
+        const useL=$('[data-lp]',f)?.checked?S.prefs.lang:'';
+        for(const p of part){let c=r.data.find(c=>matchCard(c,p));if(c){if(useL&&!(p.id.set&&p.id.collector_number)){out.textContent=`Cerco la stampa in ${LANGN[useL]}: ${c.name}…`;c=await localPrint(c,useL);}
+          await addToList(lid,sfEntry(c),p.qty,true);ok+=p.qty;}else miss.push(p.line);}}
       catch(err){part.forEach(p=>miss.push(p.line));out.textContent=sfErr(err);}
       if(i+75<items.length)await sleep(550);}
-    refreshLists();btn.disabled=false;out.innerHTML=`Aggiunte <b>${ok}</b> carte.${miss.length?`<br>Non trovate (${miss.length}): ${esc(miss.join(' · '))}`:''}`;toast(`Importate ${ok} carte`,'ok');};};
+    let tk=0;if($('[data-tk]',f).checked){out.textContent='Aggiungo le pedine collegate…';tk=await addRelatedTokens(lid,true);}
+    refreshLists();btn.disabled=false;out.innerHTML=`Aggiunte <b>${ok}</b> carte${tk?` e ${tk} pedine`:''}.${miss.length?`<br>Non trovate (${miss.length}): ${esc(miss.join(' · '))}`:''}`;toast(`Importate ${ok} carte`,'ok');};};
 const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’']/g,"'").trim();
 function matchCard(c,p){if(p.id.set&&p.id.collector_number)return c.set===p.id.set&&String(c.collector_number)===String(p.id.collector_number);
   const n=nrm(p.name);const okN=nrm(c.name)===n||nrm(c.name.split(' // ')[0])===n||(c.card_faces||[]).some(f=>nrm(f.name)===n);return okN&&(!p.id.set||c.set===p.id.set);}
@@ -1146,7 +1176,7 @@ function cmSearch(){const q=nrm($('#cmQ').value),rid=$('#cmRepo').value;const te
   const shown=CM.slice(0,300);
   $('#cmInfo').textContent=S.repos.length?`${CM.length} carte${CM.length>shown.length?`, mostrate le prime ${shown.length}`:''}. Clicca una carta per i dettagli.`:'Aggiungi un repository a destra per cercare tra le sue carte.';
   $('#cmGrid').innerHTML=shown.map(({r,c},i)=>`<div class="tile" data-i="${i}" tabindex="0"><img loading="lazy" src="${esc(c.faces[0].img)}" alt="${esc(c.name)}"><div class="tact"><button type="button" class="btn sm pri" data-add="${i}">+ Lista</button></div><span>${esc(c.name)} · ${esc(r.name)}</span></div>`).join('');}
-const repoEntry=(r,c)=>({kind:'repo',repoId:r.id,cardId:c.id,name:c.name,set:r.name,faces:c.faces.map(f=>({name:f.name,png:f.img,normal:f.img}))});
+const repoEntry=(r,c)=>({kind:'repo',repoId:r.id,cardId:c.id,name:c.name,set:r.name,tl:c.type,cmc:cmcOf(c.cost),ci:c.colors,faces:c.faces.map(f=>({name:f.name,png:f.img,normal:f.img}))});
 async function repoToCard(r,c){const d=DEF();Object.assign(d,{name:c.name,cost:c.cost,type:c.type,rules:c.text,flavor:c.flavor,pt:c.pt,loyalty:String(c.loyalty||''),colors:c.colors,layout:'none',artist:'',collector:'',setCode:'',legendary:/legendary|leggendari/i.test(c.type)});
   try{d.art=await urlToData(c.faces[0].img);}catch(e){d.art=c.faces[0].img;}return d;}
 function openRepoCard(r,c){
@@ -1158,7 +1188,7 @@ function openRepoCard(r,c){
     <p class="mute small" style="margin:0">Nell'editor si apre con l'impaginazione «Nulla»: l'immagine così com'è. I testi sono già compilati, se vuoi ridisegnarla con una cornice.</p></div></div>`,{wide:true});
   fillListSelects(m.el);
   $('[data-a]',m.el).onclick=()=>addToList($('.listSel',m.el).value,repoEntry(r,c),Math.max(1,parseInt($('[data-q]',m.el).value)||1));
-  $('[data-e]',m.el).onclick=async()=>{m.close();C=await repoToCard(r,c);dirty=true;fillForm();requestRender();saveDraft();go('editor');};}
+  $('[data-e]',m.el).onclick=async()=>{m.close();C=await repoToCard(r,c);dirty=true;fillForm();histReset();requestRender();saveDraft();go('editor');};}
 $('#cmForm').onsubmit=e=>{e.preventDefault();cmSearch();};
 $('#cmQ').addEventListener('input',()=>{clearTimeout(cmSearch.t);cmSearch.t=setTimeout(cmSearch,200);});
 $('#cmRepo').onchange=cmSearch;
@@ -1194,6 +1224,13 @@ $('#exGo').onclick=()=>{const ids=new Set($$('#exCards input:checked').map(i=>i.
   files.push({name:'LEGGIMI.txt',data:enc.encode(`Repository di carte custom generato da ManaForge Studio.\r\n\r\nCarica repo.json e la cartella images/ all'indirizzo:\r\n${base||'(indirizzo non indicato: i link alle immagini sono relativi)'}\r\n\r\nIndirizzo da importare: ${base?base+'repo.json':'<indirizzo della cartella>/repo.json'}\r\n`)});
   download(makeZip(files),fname(name)+'.zip');toast(`Pacchetto con ${cards.length} carte pronto. Indirizzo da condividere: ${base?base+'repo.json':'(cartella)/repo.json'}`,'ok');};
 
+/* pedine collegate alle carte di una lista */
+async function addRelatedTokens(lid,quiet){const l=S.lists.find(x=>x.id===lid)||curList();const have=new Set(l.entries.map(e=>e.key));const want=new Map();
+  for(const e of l.entries)for(const t of e.tokens||[])if(!have.has('sf:'+t.id))want.set(t.id,t);
+  if(!want.size){if(!quiet)toast('Nessuna pedina mancante: la lista ha già tutte quelle che servono.');return 0;}
+  let n=0;const t0=quiet?null:toast(`Aggiungo ${want.size} pedine…`);
+  for(const t of want.values()){try{const c=await sfGet('/cards/'+encodeURIComponent(t.id));await addToList(l.id,sfEntry(c),1,true);n++;}catch(e){}}
+  t0&&t0.remove();refreshLists();if(!quiet)toast(`Aggiunte ${n} pedine: ${[...want.values()].map(t=>t.name).join(', ')}`,'ok');return n;}
 /* ---------------- liste e collezione ---------------- */
 const curList=()=>S.lists.find(l=>l.id===S.cur)||S.lists[0];
 async function saveList(l){l.updated=Date.now();await store.put('lists',l);}
@@ -1216,8 +1253,17 @@ $('#impForm').onsubmit=async e=>{e.preventDefault();if(!impSrc)return toast('Inc
   const id=uid();await addToList($('#colList').value,{kind:'img',imgId:id,name,faces:[{name,png:impSrc,normal:impSrc}]},qty);
   $('#impUrl').value='';$('#impName').value='';$('#impQty').value=1;impShow('');};
 function entryThumb(e){if(e.kind==='custom')return S.cards.find(c=>c.id===e.cardId)?.render||'';return e.faces?.[0]?.normal||'';}
+const CATS=[['creature',/creature|creatura/i,'Creature'],['planeswalker',/planeswalker/i,'Planeswalker'],['battle',/battle|battaglia/i,'Battaglie'],['instant',/instant|istantaneo/i,'Istantanei'],['sorcery',/sorcery|stregoneria/i,'Stregonerie'],['artifact',/artifact|artefatto/i,'Artefatti'],['enchantment',/enchantment|incantesimo/i,'Incantesimi'],['land',/\bland\b|\bterra\b/i,'Terre']];
+function entryInfo(e){if(e.kind==='custom'){const d=S.cards.find(c=>c.id===e.cardId)?.data||{};return {tl:d.type||'',cmc:cmcOf(d.cost),ci:d.colors||[]};}return {tl:e.tl||'',cmc:+e.cmc||0,ci:e.ci||[]};}
+function catOf(e){const tl=entryInfo(e).tl;if(/token|pedina/i.test(tl))return 'token';for(const [k,re] of CATS)if(re.test(tl))return k;return tl?'other':'unknown';}
+const CATN={...Object.fromEntries(CATS.map(c=>[c[0],c[2]])),token:'Pedine',other:'Altro',unknown:'Senza tipo'};
+function colKey(e){const ci=entryInfo(e).ci.filter(k=>'WUBRG'.includes(k));return ci.length===0?6:ci.length>1?5:'WUBRG'.indexOf(ci[0]);}
+function deckText(l){return l.entries.map(e=>`${e.qty} ${e.kind==='sf'&&e.en?e.en:e.name}${e.kind==='sf'&&e.set?` (${String(e.set).toUpperCase()}) ${e.num||''}`.trimEnd():''}`).join('\n')+'\n';}
 function refreshLists(){fillListSelects();const l=curList();if(!l)return;const n=l.entries.reduce((a,e)=>a+e.qty,0);
-  $('#lSum').textContent=n?`${n} carte, ${l.entries.length} diverse.`:'';
+  const cnt={};for(const e of l.entries){const k=catOf(e);cnt[k]=(cnt[k]||0)+e.qty;}
+  const order=[...CATS.map(c=>c[0]),'token','other','unknown'];
+  $('#lSum').textContent=n?`${n} carte, ${l.entries.length} diverse · `+order.filter(k=>cnt[k]).map(k=>`${CATN[k]} ${cnt[k]}`).join(' · '):'';
+  $('#lTools').hidden=!l.entries.length;$('#lTok').textContent=`Aggiungi pedine collegate${(()=>{const have=new Set(l.entries.map(e=>e.key));const s=new Set();for(const e of l.entries)for(const t of e.tokens||[])if(!have.has('sf:'+t.id))s.add(t.id);return s.size?` (${s.size})`:'';})()}`;
   $('#lEntries').innerHTML=l.entries.length?l.entries.map((e,i)=>{const miss=e.kind==='custom'&&!S.cards.some(c=>c.id===e.cardId);
     return `<div class="ent" data-u="${e.uid}"><img src="${esc(entryThumb(e))}" alt=""><div><div class="nm">${esc(e.name)}</div><div class="meta">${e.kind==='sf'?`Scryfall · ${esc(String(e.set||'').toUpperCase())} ${esc(e.num||'')} ${esc(e.lang||'')}${(e.faces||[]).length>1?' · bifronte':''}`:e.kind==='img'?'Immagine importata':e.kind==='repo'?`Community · ${esc(e.set||'')}`:miss?'<span style="color:var(--bad)">Carta personale eliminata</span>':'Carta personale'}</div></div>
     <div class="q"><button type="button" class="ib" data-d="-1" aria-label="Meno">−</button><b>${e.qty}</b><button type="button" class="ib" data-d="1" aria-label="Più">+</button><button type="button" class="ib" data-m="-1" ${i?'':'disabled'} aria-label="Su">↑</button><button type="button" class="ib" data-m="1" ${i<l.entries.length-1?'':'disabled'} aria-label="Giù">↓</button><button type="button" class="ib" data-x aria-label="Rimuovi">×</button></div></div>`;}).join('')
@@ -1228,6 +1274,12 @@ $('#lEntries').addEventListener('click',async e=>{const b=e.target.closest('butt
   else if(b.dataset.m){const j=i+ +b.dataset.m;[l.entries[i],l.entries[j]]=[l.entries[j],l.entries[i]];}
   else if(b.hasAttribute('data-x'))l.entries.splice(i,1);
   await saveList(l);refreshLists();});
+$('#lSort').onchange=async e=>{const l=curList(),how=e.target.value;e.target.value='';if(!how)return;const order=[...CATS.map(c=>c[0]),'token','other','unknown'];
+  const key={name:x=>[nrm(x.name)],type:x=>[order.indexOf(catOf(x)),entryInfo(x).cmc,nrm(x.name)],color:x=>[colKey(x),entryInfo(x).cmc,nrm(x.name)],cmc:x=>[entryInfo(x).cmc,nrm(x.name)],kind:x=>[['sf','repo','img','custom'].indexOf(x.kind),nrm(x.name)]}[how];
+  l.entries.sort((a,b)=>{const A=key(a),B=key(b);for(let i=0;i<A.length;i++){if(A[i]<B[i])return -1;if(A[i]>B[i])return 1;}return 0;});await saveList(l);refreshLists();};
+$('#lTok').onclick=()=>addRelatedTokens(curList().id);
+$('#lCopy').onclick=async()=>{try{await navigator.clipboard.writeText(deckText(curList()));toast('Decklist copiata','ok');}catch(e){download(new Blob([deckText(curList())],{type:'text/plain'}),fname(curList().name)+'.txt');}};
+$('#lTxt').onclick=()=>download(new Blob([deckText(curList())],{type:'text/plain;charset=utf-8'}),fname(curList().name)+'.txt');
 $('#lNew').onclick=async()=>{const n=await ask('Nome della nuova lista','Nuova lista');if(!n)return;const l={id:uid(),name:n,entries:[],created:Date.now()};S.lists.push(l);S.cur=l.id;await saveList(l);refreshLists();};
 $('#lRen').onclick=async()=>{const l=curList();const n=await ask('Rinomina la lista',l.name);if(!n)return;l.name=n;await saveList(l);refreshLists();};
 $('#lDel').onclick=async()=>{const l=curList();if(!(await confirmBox(`Eliminare la lista «${l.name}»?`)))return;S.lists=S.lists.filter(x=>x!==l);await store.del('lists',l.id);await ensureList();refreshLists();};
@@ -1239,7 +1291,7 @@ function refreshMy(){const q=nrm($('#myQ').value);const list=S.cards.filter(c=>!
 $('#myQ').addEventListener('input',refreshMy);
 $('#myGrid').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const rec=S.cards.find(c=>c.id===b.closest('.tile').dataset.id);if(!rec)return;const a=b.dataset.act;
   if(a==='add')addToList($('#colList').value,{kind:'custom',cardId:rec.id,name:rec.name});
-  if(a==='edit'){if(dirty&&C.id!==rec.id&&!(await confirmBox('Scartare le modifiche nell\'editor?','Apri')))return;C=mergeCard(clone(rec.data));C.id=rec.id;dirty=false;fillForm();requestRender();saveDraft();go('editor');}
+  if(a==='edit'){if(dirty&&C.id!==rec.id&&!(await confirmBox('Scartare le modifiche nell\'editor?','Apri')))return;C=mergeCard(clone(rec.data));C.id=rec.id;dirty=false;fillForm();histReset();requestRender();saveDraft();go('editor');}
   if(a==='dup'){const n={...clone(rec),id:uid(),name:rec.name+' (copia)',updated:Date.now()};n.data.id=n.id;n.data.name=n.name;await store.put('cards',n);S.cards.unshift(n);refreshMy();}
   if(a==='del'){if(!(await confirmBox(`Eliminare «${rec.name}» dalla collezione?`)))return;await store.del('cards',rec.id);S.cards=S.cards.filter(c=>c!==rec);if(C.id===rec.id){C.id=null;updateState();}refreshMy();refreshLists();}});
 $('#bkExp').onclick=()=>download(new Blob([JSON.stringify({app:'forgia',v:1,date:new Date().toString(),cards:S.cards,lists:S.lists,presets:[...PRESETS.values()]})],{type:'application/json'}),'manaforge-studio-backup.json');
@@ -1306,14 +1358,14 @@ addEventListener('hashchange',route);
   $('#fileWarn').hidden=!isFile;
   route();fillFonts();fillForm();requestRender();
   await store.open();
-  try{for(const k of (await store.all('kv'))){if(k.id==='draft'&&k.card)C=mergeCard(k.card);if(k.id==='print')Object.assign(S.print,k.v);if(k.id==='cur')S.cur=k.v;
+  try{for(const k of (await store.all('kv'))){if(k.id==='draft'&&k.card)C=mergeCard(k.card);if(k.id==='print')Object.assign(S.print,k.v);if(k.id==='prefs')Object.assign(S.prefs,k.v);if(k.id==='cur')S.cur=k.v;
     if(k.id.startsWith('preset:'))PRESETS.set(k.id,k);
     if(k.id==='repos'&&Array.isArray(k.list))S.repos=k.list;
     if(k.id.startsWith('font:')){try{const ff=new FontFace(k.name,k.buf);await ff.load();document.fonts.add(ff);S.fonts.push(k.name);}catch(e){}}}}catch(e){}
   S.cards=await store.all('cards').catch(()=>[]);S.lists=await store.all('lists').catch(()=>[]);S.lists.sort((a,b)=>(a.created||0)-(b.created||0));
   await ensureList();
   if(C.id){const r=S.cards.find(c=>c.id===C.id);dirty=!r||JSON.stringify(r.data)!==JSON.stringify(C);}
-  fillFonts();fillForm();refreshMy();refreshLists();route();
+  fillFonts();fillForm();histReset();refreshMy();refreshLists();route();$('#sfLang').value=S.prefs.lang||'';
   document.fonts.ready.then(requestRender);document.fonts.addEventListener?.('loadingdone',requestRender);
   [...new Set(['Cinzel','Crimson Pro',C.nameFont,C.textFont])].forEach(f=>{document.fonts.load(F(f,700,40));document.fonts.load(F(f,400,30,true));document.fonts.load(F(f,400,30));});
 })();
