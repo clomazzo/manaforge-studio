@@ -295,6 +295,7 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
     <form id="sfForm" class="row" autocomplete="off">
       <input id="sfQ" class="in grow" list="sfAc" placeholder="Nome della carta o sintassi Scryfall, es.  t:dragon c:r   oppure   lang:it fulmine">
       <datalist id="sfAc"></datalist>
+      <select id="sfKind" class="in" aria-label="Cosa cercare"><option value="cards">Carte</option><option value="tokens">Pedine (token)</option><option value="all">Tutto: carte, pedine, emblemi, piani…</option></select>
       <select id="sfUnique" class="in"><option value="cards">Una per carta</option><option value="prints">Tutte le stampe</option><option value="art">Illustrazioni diverse</option></select>
       <select id="sfOrder" class="in"><option value="name">Nome</option><option value="released">Data</option><option value="set">Espansione</option><option value="rarity">Rarità</option><option value="edhrec">Popolarità EDH</option><option value="cmc">Valore di mana</option></select>
       <button class="btn pri">Cerca</button>
@@ -304,7 +305,7 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
   <div id="fileWarn" class="panel" hidden style="border-color:var(--bad);margin-bottom:14px"><b>ManaForge Studio è aperta come file, e Scryfall in questo modo rifiuta le richieste.</b><br>
     Avviala con <b>avvia-forgia.bat</b> (Windows) o <b>avvia-forgia.command</b> (Mac), che trovi accanto a questo file: si apre all'indirizzo <code>http://localhost:8765/forgia.html</code> e la ricerca funziona.
     Le carte e le liste salvate in questa finestra non passano da sole all'altro indirizzo: prima esportale da «Collezione e liste → Esporta backup» e poi reimportale lì.</div>
-  <p id="sfInfo" class="mute">Cerca qualsiasi carta: la sintassi completa di Scryfall funziona (set:, t:, c:, cmc:, lang:it, is:fullart…).</p>
+  <p id="sfInfo" class="mute">Cerca qualsiasi carta: la sintassi completa di Scryfall funziona (set:, t:, c:, cmc:, lang:it, is:fullart…). Per le pedine scegli «Pedine (token)»: puoi anche lasciare vuoto il campo per vederle tutte, oppure scrivere per esempio «goblin» o «treasure».</p>
   <div id="sfGrid" class="grid"></div>
   <div class="row center" style="margin-top:16px"><button type="button" id="sfMore" class="btn" hidden>Carica altri risultati</button></div>
 </section>
@@ -405,7 +406,7 @@ function toast(m,k=''){const t=document.createElement('div');t.className='toast 
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);}
 function readFile(f,as='data'){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);as==='buf'?r.readAsArrayBuffer(f):as==='text'?r.readAsText(f):r.readAsDataURL(f);});}
 async function urlToData(url){const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);const b=await r.blob();if(!/^image\//.test(b.type))throw new Error('non è un\'immagine');return readFile(b);}
-function loadScript(src){return new Promise((res,rej)=>{if([...document.scripts].some(s=>s.src===src))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('script'));document.head.append(s);});}
+function loadScript(src,integrity){return new Promise((res,rej)=>{const abs=new URL(src,location.href).href;if([...document.scripts].some(s=>s.src===abs))return res();const s=document.createElement('script');s.src=src;if(integrity&&location.protocol!=='file:')s.integrity=integrity;s.onload=res;s.onerror=()=>rej(new Error('impossibile caricare '+src));document.head.append(s);});}
 function modal(html,{wide=false,onClose}={}){
   const o=document.createElement('div');o.className='ov';
   o.innerHTML=`<div class="mdl ${wide?'wide':''}" role="dialog" aria-modal="true"><button type="button" class="x" aria-label="Chiudi">×</button>${html}</div>`;
@@ -843,7 +844,7 @@ $('#wmClear').onclick=()=>{C.watermark='';changed();};
 $('#fontFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const name=f.name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'Font personale';
   try{const buf=await readFile(f,'buf');const ff=new FontFace(name,buf);await ff.load();document.fonts.add(ff);if(!S.fonts.includes(name))S.fonts.push(name);await store.put('kv',{id:'font:'+name,name,buf});fillFonts();toast(`Font «${name}» aggiunto`,'ok');}catch(err){toast('Font non valido','bad');}};
 $('#artQBtn').onclick=async()=>{const q=$('#artQ').value.trim();if(!q)return;const box=$('#artPick');box.innerHTML='<p class="mute small">Cerco…</p>';
-  try{const r=await sfGet(`/cards/search?unique=art&q=${encodeURIComponent(q)}`);const items=r.data.flatMap(c=>sfFaces(c).map(f=>({...f,artist:c.artist}))).filter(f=>f.art).slice(0,60);
+  try{const r=await sfGet(`/cards/search?unique=art&include_extras=true&q=${encodeURIComponent(q)}`);const items=r.data.flatMap(c=>sfFaces(c).map(f=>({...f,artist:c.artist}))).filter(f=>f.art).slice(0,60);
     box.innerHTML=items.map((f,i)=>`<img src="${esc(f.art)}" data-i="${i}" alt="${esc(f.name)}" title="${esc(f.name)} — ${esc(f.artist||'')}" loading="lazy">`).join('')||'<p class="mute small">Nessun risultato</p>';
     box.onclick=e=>{const im=e.target.closest('img');if(!im)return;const f=items[+im.dataset.i];if(f.artist)C.artist=f.artist;setArtUrl(f.art,true);};}
   catch(e){box.innerHTML=`<p class="mute small">${esc(sfErr(e))}</p>`;}};
@@ -946,8 +947,9 @@ function sfTiles(list,start){return list.map((c,i)=>{const f=sfFaces(c)[0];retur
 async function sfSearch(more){
   const info=$('#sfInfo');try{let r;
     if(more&&S.sfNext)r=await sfGet(S.sfNext);
-    else{const q=$('#sfQ').value.trim();if(!q)return;info.textContent='Cerco…';$('#sfGrid').innerHTML='';S.sf=[];
-      r=await sfGet(`/cards/search?q=${encodeURIComponent(q)}&unique=${$('#sfUnique').value}&order=${$('#sfOrder').value}&include_multilingual=${/lang:/.test(q)}`);}
+    else{let q=$('#sfQ').value.trim();const kind=$('#sfKind').value;if(!q&&kind!=='tokens')return;info.textContent='Cerco…';$('#sfGrid').innerHTML='';S.sf=[];
+      if(kind==='tokens'&&!/\b(t|type):token\b/i.test(q))q=(q?q+' ':'')+'t:token';
+      r=await sfGet(`/cards/search?q=${encodeURIComponent(q)}&unique=${$('#sfUnique').value}&order=${$('#sfOrder').value}&include_multilingual=${/lang:/.test(q)}&include_extras=${kind!=='cards'}`);}
     const start=S.sf.length;S.sf.push(...r.data);S.sfNext=r.has_more?r.next_page:null;
     $('#sfGrid').insertAdjacentHTML('beforeend',sfTiles(r.data,start));
     info.textContent=`${r.total_cards} risultati${S.sf.length<r.total_cards?` · mostrati ${S.sf.length}`:''}. Clicca una carta per dettagli, stampe alternative e modifica.`;
@@ -956,7 +958,7 @@ async function sfSearch(more){
 $('#sfForm').onsubmit=e=>{e.preventDefault();sfSearch(false);};
 $('#sfMore').onclick=()=>sfSearch(true);
 let acT=0;$('#sfQ').addEventListener('input',e=>{clearTimeout(acT);const q=e.target.value.trim();if(q.length<2||/[:=<>]/.test(q))return;
-  acT=setTimeout(async()=>{try{const r=await sfGet(`/cards/autocomplete?q=${encodeURIComponent(q)}`);$('#sfAc').innerHTML=r.data.map(n=>`<option value="${esc(n)}">`).join('');}catch(e){}},280);});
+  acT=setTimeout(async()=>{try{const r=await sfGet(`/cards/autocomplete?q=${encodeURIComponent(q)}&include_extras=${$('#sfKind').value!=='cards'}`);$('#sfAc').innerHTML=r.data.map(n=>`<option value="${esc(n)}">`).join('');}catch(e){}},280);});
 $('#sfGrid').addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(a){e.stopPropagation();addToList($('#sfList').value,sfEntry(S.sf[+a.dataset.add]));return;}
   const t=e.target.closest('.tile');if(t)openSF(S.sf[+t.dataset.i]);});
 $('#sfGrid').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('tile'))openSF(S.sf[+e.target.dataset.i]);});
@@ -1085,7 +1087,7 @@ $('#prGo').onclick=async()=>{const {out}=printSlots();if(!out.length)return toas
   $('#printRoot').innerHTML=sheetsHTML(out,G,true).h;$('#pageStyle').textContent=`@page{size:${G.pw}mm ${G.ph}mm;margin:0}`;
   const t=toast('Preparo le immagini per la stampa…');await Promise.all($$('#printRoot img').map(i=>i.decode().catch(()=>{})));t.remove();window.print();};
 $('#prPdf').onclick=async()=>{const {out}=printSlots();if(!out.length)return toast('La lista è vuota','bad');const btn=$('#prPdf');btn.disabled=true;const t=toast('Genero il PDF…');
-  try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');const {jsPDF}=window.jspdf;const G=pageGeom();
+  try{await loadScript('vendor/jspdf.umd.min.js','sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3');const {jsPDF}=window.jspdf;const G=pageGeom();
     const doc=new jsPDF({unit:'mm',format:[G.pw,G.ph],orientation:G.pw>G.ph?'landscape':'portrait',compress:true});const cache=new Map();const pages=Math.ceil(out.length/G.per);
     for(let p=0;p<pages;p++){if(p)doc.addPage([G.pw,G.ph],G.pw>G.ph?'landscape':'portrait');const n=Math.min(G.per,out.length-p*G.per);
       if(S.print.black){const rows=Math.ceil(n/G.cols),cols=rows>1?G.cols:n;doc.setFillColor(0,0,0);doc.rect(G.ox-1,G.oy-1,cols*G.cw+(cols-1)*G.g+2,rows*G.ch+(rows-1)*G.g+2,'F');}
