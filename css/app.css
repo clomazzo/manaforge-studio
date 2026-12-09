@@ -174,3 +174,5 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
 .dk td:first-child{white-space:nowrap;font-weight:600}
 .okc{color:var(--ok)}.badc{color:var(--bad)}
 .qrbox svg{width:220px;height:220px;background:#fff;border-radius:8px;padding:6px}
+@media (pointer:coarse){.btn{min-height:44px}.btn.sm{min-height:40px}.in{min-height:44px}.in.sm{min-height:40px}.ib{width:40px;height:40px}.chk{min-height:40px}}
+@media (max-width:900px){header{position:static}.pvcol{position:sticky;top:0;z-index:6;background:var(--bg);padding:8px 0;box-shadow:0 8px 16px #0008}.pvcol .cvwrap{height:40vh;width:auto;max-width:100%}.pvcol .hint{display:none}}

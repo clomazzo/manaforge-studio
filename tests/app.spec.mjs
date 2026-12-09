@@ -214,6 +214,7 @@ test('sincronizzazione: due dispositivi tramite lo stesso file', async ({browser
   const dev = async () => { const ctx = await browser.newContext({serviceWorkers: 'block'}); const p = await ctx.newPage(); await mockNetwork(p); await p.goto('/index.html#editor'); await p.waitForSelector('html[data-ready="1"]'); return {ctx, p}; };
   const A = await dev(), B = await dev();
   await setField(A.p, '[data-k=name]', 'Carta condivisa'); await A.p.click('#eSave');
+  await expect(A.p.locator('#edState')).toHaveText(/Salvata/);
   await A.p.evaluate(src => window.ManaForge.syncWith(eval(src)), fake(''));
   let file = await A.p.evaluate(() => window.__file);
   expect(JSON.parse(file).cards.map(c => c.name)).toContain('Carta condivisa');
@@ -311,4 +312,30 @@ test('mazzo: Tabletop Simulator, Cockatrice e condivisione via link', async ({pa
   await expect(p2.locator('#lSum')).toContainText('3 carte');
   await ctx.close();
   expect(errs).toEqual([]);
+});
+
+test('editor: versioni salvate, pizzico per lo zoom', async ({page}) => {
+  const errs = trackErrors(page);
+  await go(page, 'editor');
+  await page.setInputFiles('#artFile', FX('art.jpg'));
+  await setField(page, '[data-k=name]', 'Versione uno'); await page.click('#eSave');
+  await setField(page, '[data-k=name]', 'Versione due'); await page.click('#eSave');
+  const z0 = Number(await page.inputValue('[data-k=artZoom]'));
+  await page.evaluate(() => { const cv = document.getElementById('cv'), r = cv.getBoundingClientRect(), ev = (t, id, x, y) => cv.dispatchEvent(new PointerEvent(t, {pointerId: id, clientX: r.left + x, clientY: r.top + y, bubbles: true}));
+    ev('pointerdown', 1, 150, 150); ev('pointerdown', 2, 200, 200); ev('pointermove', 2, 260, 260); ev('pointerup', 2, 260, 260); ev('pointerup', 1, 150, 150); });
+  expect(Number(await page.inputValue('[data-k=artZoom]'))).toBeGreaterThan(z0 * 1.5);
+  await page.click('nav a[data-v=collezione]');
+  await page.click('#myGrid [data-act=ver]');
+  await page.click('.mdl [data-v="0"]');
+  await page.waitForTimeout(200); if (await page.locator('.mdl [data-o]').count()) await page.click('.mdl [data-o]');
+  await expect(page.locator('[data-k=name]')).toHaveValue('Versione uno');
+  expect(errs).toEqual([]);
+});
+
+test('collezione: foto storta raddrizzata e ritagliata', async ({page}) => {
+  await go(page, 'collezione');
+  await page.setInputFiles('#impFile', FX('photo.jpg'));
+  await expect(page.locator('#impPrev p')).toContainText('raddrizzata');
+  const ratio = await page.$eval('#impPrev img', i => i.naturalWidth / i.naturalHeight);
+  expect(Math.abs(ratio - 63 / 88)).toBeLessThan(0.01);
 });

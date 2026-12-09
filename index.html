@@ -40,10 +40,10 @@
       <label class="f"><span>Costo di mana — es. {2}{W}{U}, {X}{R/G}, {B/P}</span><input class="in" data-k="cost"></label>
       <label class="f"><span>Linea del tipo</span><input class="in" data-k="type"></label>
       <div class="f"><span>Inserisci simbolo nel campo attivo</span><div class="syms" id="symPal"></div></div>
-      <label class="f" data-lay="normal fullart token adventure class leveler split battle"><span>Testo delle regole — ~ = nome carta · *corsivo* · (richiamo) in corsivo automatico</span><textarea class="in" rows="5" data-k="rules"></textarea></label>
-      <label class="f" data-lay="normal fullart token adventure saga split battle"><span>Testo di colore</span><textarea class="in" rows="2" data-k="flavor"></textarea></label>
+      <label class="f" data-lay="normal fullart token adventure class leveler split battle extended flip"><span>Testo delle regole — ~ = nome carta · *corsivo* · (richiamo) in corsivo automatico</span><textarea class="in" rows="5" data-k="rules"></textarea></label>
+      <label class="f" data-lay="normal fullart token adventure saga split battle extended"><span>Testo di colore</span><textarea class="in" rows="2" data-k="flavor"></textarea></label>
       <div class="two">
-        <label class="f" data-lay="normal fullart token adventure saga leveler"><span>Forza/Costituzione</span><input class="in" data-k="pt" placeholder="es. 3/3"></label>
+        <label class="f" data-lay="normal fullart token adventure saga leveler extended flip"><span>Forza/Costituzione</span><input class="in" data-k="pt" placeholder="es. 3/3"></label>
         <label class="f" data-lay="planeswalker"><span>Fedeltà iniziale</span><input class="in" data-k="loyalty" placeholder="es. 4"></label>
         <label class="f" data-lay="battle"><span>Difesa</span><input class="in" data-k="defense" placeholder="es. 5"></label>
       </div>
@@ -70,6 +70,11 @@
       <p class="mute small" style="margin:0">Il testo delle regole e la F/C sono la fascia base (scrivi lì «Sale di livello {2}{W}»).</p>
       <div id="lvList" class="ctl"></div><button type="button" class="btn sm" id="lvAdd">+ Fascia</button>
     </div></details>
+    <details data-lay="flip" open><summary>Lato capovolto (flip)</summary><div class="bd">
+      <label class="f"><span>Nome</span><input class="in" data-k="flip.name"></label>
+      <div class="two"><label class="f"><span>Tipo</span><input class="in" data-k="flip.type"></label><label class="f"><span>F/C</span><input class="in" data-k="flip.pt"></label></div>
+      <label class="f"><span>Testo</span><textarea class="in" rows="3" data-k="flip.rules"></textarea></label>
+    </div></details>
     <details data-lay="split" open><summary>Seconda metà (carta divisa)</summary><div class="bd">
       <p class="mute small" style="margin:0">La prima metà usa nome, costo, tipo, testo e illustrazione principali.</p>
       <div class="two"><label class="f"><span>Nome</span><input class="in" data-k="split.name"></label><label class="f"><span>Costo</span><input class="in" data-k="split.cost"></label></div>
@@ -87,13 +92,15 @@
     <details><summary>Retro (carta bifronte)</summary><div class="bd">
       <label class="f"><span>Carta da stampare sul retro, tra «Le mie carte»</span><select class="in" data-k="backId" id="backSel"></select></label>
       <div class="row"><button type="button" class="btn sm" id="backOpen">Apri il retro nell'editor</button></div>
+      <label class="chk"><input type="checkbox" data-k="mdfc">Mostra l'indicatore bifronte (MDFC)</label>
+      <label class="f"><span>Testo dell'indicatore (cosa c'è sul retro)</span><input class="in" data-k="mdfcText" placeholder="es. Terra"></label>
       <p class="mute small" style="margin:0">Crea e salva il retro come una carta a parte, poi sceglilo qui. In stampa fronte/retro finisce dietro questa carta; altrimenti viene stampato accanto.</p>
     </div></details>
 
     <details open><summary>Cornice</summary><div class="bd">
       <div class="two">
         <label class="f"><span>Impaginazione</span><select class="in" data-k="layout">
-          <option value="normal">Normale</option><option value="fullart">Arte estesa / borderless</option><option value="planeswalker">Planeswalker</option><option value="saga">Saga</option><option value="adventure">Avventura</option><option value="token">Pedina</option><option value="class">Classe</option><option value="leveler">Livellatrice</option><option value="split">Divisa</option><option value="battle">Battaglia</option><option value="none">Nulla, nessun layout (solo immagine)</option></select></label>
+          <option value="normal">Normale</option><option value="fullart">Arte estesa / borderless</option><option value="planeswalker">Planeswalker</option><option value="saga">Saga</option><option value="adventure">Avventura</option><option value="token">Pedina</option><option value="extended">Illustrazione estesa (showcase)</option><option value="flip">Flip (capovolta)</option><option value="class">Classe</option><option value="leveler">Livellatrice</option><option value="split">Divisa</option><option value="battle">Battaglia</option><option value="none">Nulla, nessun layout (solo immagine)</option></select></label>
         <label class="f"><span>Stile</span><select class="in" data-k="style">
           <option value="modern">Moderno</option><option value="classic">Classico (vecchio bordo)</option><option value="minimal">Minimal piatto</option></select></label>
       </div>
@@ -281,6 +288,7 @@
         <form id="impForm" class="ctl" style="gap:8px" autocomplete="off">
           <div class="row"><input class="in grow" id="impUrl" placeholder="https://… indirizzo dell'immagine della carta" aria-label="Indirizzo dell'immagine"><label class="btn sm">oppure carica file<input type="file" id="impFile" accept="image/*" hidden></label></div>
           <div class="row"><input class="in grow" id="impName" placeholder="Nome della carta (facoltativo)" aria-label="Nome della carta"><input class="in sm" type="number" id="impQty" min="1" max="99" value="1" aria-label="Quantità"><button class="btn pri sm">Aggiungi alla lista</button></div>
+          <label class="chk small"><input type="checkbox" id="impFix" checked>Raddrizza e ritaglia automaticamente (foto e scansioni con bordi)</label>
           <div id="impPrev" class="row" style="align-items:flex-start"></div>
         </form>
       </details>

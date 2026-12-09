@@ -10,17 +10,36 @@ async function addToList(lid,entry,qty=1,quiet){const l=S.lists.find(x=>x.id===l
   await saveList(l);if(!quiet){refreshLists();toast(`${entry.name} → «${l.name}»`,'ok');}}
 /* proxy da immagine (link o file) */
 let impSrc='';
+/* raddrizza e ritaglia una foto o una scansione di carta: sfondo uniforme intorno, carta più o meno dritta */
+async function autoFix(src){const im=await loadImg(src);const W=im.naturalWidth,H=im.naturalHeight,k=Math.min(1,420/Math.max(W,H));
+  const an=document.createElement('canvas');an.width=Math.round(W*k);an.height=Math.round(H*k);const ax=an.getContext('2d',{willReadFrequently:true});ax.drawImage(im,0,0,an.width,an.height);
+  const px=ax.getImageData(0,0,an.width,an.height).data,aw=an.width,ah=an.height,at=(x,y)=>(y*aw+x)*4;
+  const cs=[[2,2],[aw-3,2],[2,ah-3],[aw-3,ah-3]].map(([x,y])=>[px[at(x,y)],px[at(x,y)+1],px[at(x,y)+2]]);const bg=[0,1,2].map(i=>cs.map(c=>c[i]).sort((a,b)=>a-b)[1]);
+  const diff=(x,y)=>{const i=at(x,y);return Math.abs(px[i]-bg[0])+Math.abs(px[i+1]-bg[1])+Math.abs(px[i+2]-bg[2])>60;};
+  const pts=[];for(let y=Math.round(ah*.25);y<ah*.75;y+=2){for(let x=0;x<aw*.5;x++)if(diff(x,y)){pts.push([y,x]);break;}}
+  let ang=0;if(pts.length>10){const n=pts.length,sy=pts.reduce((a,p)=>a+p[0],0),sx=pts.reduce((a,p)=>a+p[1],0),syy=pts.reduce((a,p)=>a+p[0]*p[0],0),sxy=pts.reduce((a,p)=>a+p[0]*p[1],0);const slope=(n*sxy-sy*sx)/(n*syy-sy*sy);ang=Math.atan(slope);}
+  if(Math.abs(ang)<.004||Math.abs(ang)>.15)ang=0;
+  const rc=document.createElement('canvas');rc.width=W;rc.height=H;const rx=rc.getContext('2d',{willReadFrequently:true});rx.fillStyle=`rgb(${bg})`;rx.fillRect(0,0,W,H);rx.translate(W/2,H/2);rx.rotate(ang);rx.drawImage(im,-W/2,-H/2);
+  ax.clearRect(0,0,aw,ah);ax.drawImage(rc,0,0,aw,ah);const p2=ax.getImageData(0,0,aw,ah).data;const d2=(x,y)=>{const i=at(x,y);return Math.abs(p2[i]-bg[0])+Math.abs(p2[i+1]-bg[1])+Math.abs(p2[i+2]-bg[2])>60;};
+  const rowHit=y=>{let n=0;for(let x=0;x<aw;x++)if(d2(x,y))n++;return n>aw*.03;},colHit=x=>{let n=0;for(let y=0;y<ah;y++)if(d2(x,y))n++;return n>ah*.03;};
+  let y0=0,y1=ah-1,x0=0,x1=aw-1;while(y0<y1&&!rowHit(y0))y0++;while(y1>y0&&!rowHit(y1))y1--;while(x0<x1&&!colHit(x0))x0++;while(x1>x0&&!colHit(x1))x1--;
+  let cx=x0/k,cy=y0/k,cw=(x1-x0+1)/k,ch=(y1-y0+1)/k;if(cw<W*.3||ch<H*.3)throw new Error('carta non riconosciuta');
+  const R=63/88;if(cw/ch>R){const nw=ch*R;cx+=(cw-nw)/2;cw=nw;}else{const nh=cw/R;cy+=(ch-nh)/2;ch=nh;}
+  const trimmed=cw<W*.97||ch<H*.97;if(!trimmed&&!ang)return {src,note:'Nessun bordo da togliere.'};
+  const out=document.createElement('canvas');out.width=Math.max(745,Math.round(cw));out.height=Math.round(out.width/R);out.getContext('2d').drawImage(rc,cx,cy,cw,ch,0,0,out.width,out.height);
+  return {src:out.toDataURL('image/jpeg',.95),note:`Ritagliata${ang?` e raddrizzata di ${Math.abs(ang*180/Math.PI).toFixed(1)}°`:''}.`};}
+async function impSet(src,note){if($('#impFix').checked){try{const r=await autoFix(src);impShow(r.src,r.note+' '+note);return;}catch(e){note+=' Ritaglio automatico non riuscito: la uso così com\'è.';}}impShow(src,note);}
 function impShow(src,note){impSrc=src;$('#impPrev').innerHTML=src?`<img src="${esc(src)}" alt="Anteprima"><p class="mute small" style="max-width:340px;margin:0">${esc(note||'')}</p>`:'';}
-async function impFromFile(f){if(!f||!/^image\//.test(f.type))return toast('Il file non è un\'immagine','bad');impShow(await readFile(f),'Immagine caricata dal tuo computer: si stampa anche in PDF.');if(!$('#impName').value)$('#impName').value=f.name.replace(/\.[^.]+$/,'');}
+async function impFromFile(f){if(!f||!/^image\//.test(f.type))return toast('Il file non è un\'immagine','bad');impSet(await readFile(f),'Si stampa anche in PDF.');if(!$('#impName').value)$('#impName').value=f.name.replace(/\.[^.]+$/,'');}
 $('#impFile').onchange=e=>{impFromFile(e.target.files[0]);e.target.value='';};
 let impT=0;$('#impUrl').addEventListener('input',e=>{clearTimeout(impT);const u=e.target.value.trim();if(!/^https?:\/\//i.test(u)){impShow('');return;}
-  impT=setTimeout(async()=>{try{impShow(await urlToData(u),'Immagine copiata: si stampa anche in PDF.');}
+  impT=setTimeout(async()=>{try{await impSet(await urlToData(u),'Si stampa anche in PDF.');}
     catch(err){impShow(u,'Il sito non permette di copiare l\'immagine: la uso dal link. «Stampa» funziona; per il PDF scaricala e caricala come file.');}},350);});
 $('#impForm').onsubmit=async e=>{e.preventDefault();if(!impSrc)return toast('Incolla l\'indirizzo di un\'immagine o carica un file','bad');
   const name=$('#impName').value.trim()||'Proxy importata',qty=Math.max(1,parseInt($('#impQty').value)||1);
   const id=uid();await addToList($('#colList').value,{kind:'img',imgId:id,name,faces:[{name,png:impSrc,normal:impSrc}]},qty);
   $('#impUrl').value='';$('#impName').value='';$('#impQty').value=1;impShow('');};
-function entryThumb(e){if(e.kind==='custom')return S.cards.find(c=>c.id===e.cardId)?.render||'';return e.faces?.[0]?.normal||'';}
+function entryThumb(e){if(e.kind==='custom'){const r=S.cards.find(c=>c.id===e.cardId);return r?.thumb||r?.render||'';}return e.faces?.[0]?.normal||'';}
 const CATS=[['creature',/creature|creatura/i,'Creature'],['planeswalker',/planeswalker/i,'Planeswalker'],['battle',/battle|battaglia/i,'Battaglie'],['instant',/instant|istantaneo/i,'Istantanei'],['sorcery',/sorcery|stregoneria/i,'Stregonerie'],['artifact',/artifact|artefatto/i,'Artefatti'],['enchantment',/enchantment|incantesimo/i,'Incantesimi'],['land',/\bland\b|\bterra\b/i,'Terre']];
 function entryInfo(e){if(e.kind==='custom'){const d=S.cards.find(c=>c.id===e.cardId)?.data||{};return {tl:d.type||'',cmc:cmcOf(d.cost),ci:d.colors||[]};}return {tl:e.tl||'',cmc:+e.cmc||0,ci:e.ci||[]};}
 function catOf(e){const tl=entryInfo(e).tl;if(/token|pedina/i.test(tl))return 'token';for(const [k,re] of CATS)if(re.test(tl))return k;return tl?'other':'unknown';}
@@ -53,13 +72,18 @@ $('#lRen').onclick=async()=>{const l=curList();const n=await ask('Rinomina la li
 $('#lDel').onclick=async()=>{const l=curList();if(!(await confirmBox(`Eliminare la lista «${l.name}»?`)))return;S.lists=S.lists.filter(x=>x!==l);await store.del('lists',l.id);await ensureList();refreshLists();};
 $('#lClear').onclick=async()=>{const l=curList();if(!l.entries.length||!(await confirmBox(`Svuotare «${l.name}»?`,'Svuota')))return;l.entries=[];await saveList(l);refreshLists();};
 function refreshMy(){fillBackSel();const q=nrm($('#myQ').value);const list=S.cards.filter(c=>!q||nrm(c.name).includes(q)).sort((a,b)=>b.updated-a.updated);
-  $('#myGrid').innerHTML=list.length?list.map(c=>`<div class="tile" data-id="${c.id}"><img src="${esc(c.render)}" alt="${esc(c.name)}"><div class="tact"><button type="button" class="btn sm pri" data-act="add">+ Lista</button></div><span>${esc(c.name)}</span>
-    <div class="row"><button type="button" class="btn sm" data-act="edit">Modifica</button><button type="button" class="btn sm ghost" data-act="dup">Duplica</button><button type="button" class="btn sm ghost bad" data-act="del" aria-label="Elimina">×</button></div></div>`).join('')
+  $('#myGrid').innerHTML=list.length?list.slice(0,S.myShow||60).map(c=>`<div class="tile" data-id="${c.id}"><img src="${esc(c.thumb||c.render)}" alt="${esc(c.name)}" loading="lazy" decoding="async"><div class="tact"><button type="button" class="btn sm pri" data-act="add">+ Lista</button></div><span>${esc(c.name)}</span>
+    <div class="row"><button type="button" class="btn sm" data-act="edit">Modifica</button><button type="button" class="btn sm ghost" data-act="dup">Duplica</button>${(c.history||[]).length?`<button type="button" class="btn sm ghost" data-act="ver" title="Versioni precedenti">↺ ${c.history.length}</button>`:''}<button type="button" class="btn sm ghost bad" data-act="del" aria-label="Elimina">×</button></div></div>`).join('')
+    +(list.length>(S.myShow||60)?`<div style="grid-column:1/-1;text-align:center"><button type="button" class="btn sm" data-more>Mostra altre ${list.length-(S.myShow||60)}</button></div>`:'')
     :`<div class="empty" style="grid-column:1/-1">${S.cards.length?'Nessuna carta con questo nome.':'Nessuna carta salvata. Creane una nell\'Editor e premi «Salva».'}</div>`;}
 $('#myQ').addEventListener('input',refreshMy);
-$('#myGrid').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const rec=S.cards.find(c=>c.id===b.closest('.tile').dataset.id);if(!rec)return;const a=b.dataset.act;
+$('#myGrid').addEventListener('click',async e=>{if(e.target.closest('[data-more]')){S.myShow=(S.myShow||60)+120;refreshMy();return;}const b=e.target.closest('[data-act]');if(!b)return;const rec=S.cards.find(c=>c.id===b.closest('.tile').dataset.id);if(!rec)return;const a=b.dataset.act;
   if(a==='add')addToList($('#colList').value,{kind:'custom',cardId:rec.id,name:rec.name});
   if(a==='edit'){if(dirty&&C.id!==rec.id&&!(await confirmBox('Scartare le modifiche nell\'editor?','Apri')))return;C=mergeCard(clone(rec.data));C.id=rec.id;dirty=false;fillForm();histReset();requestRender();saveDraft();go('editor');}
+  if(a==='ver'){const m=modal(`<h3>Versioni di «${esc(rec.name)}»</h3><p class="small mute">Le ultime ${rec.history.length} versioni salvate. «Apri» la carica nell'editor: salvandola diventa la versione attuale (e quella attuale finisce qui).</p>
+      <div class="grid sm">${rec.history.map((v,i)=>`<div class="tile"><img src="${esc(v.thumb||'')}" alt=""><span>${new Date(v.at).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</span><button type="button" class="btn sm" data-v="${i}">Apri</button></div>`).join('')}</div>`,{wide:true});
+    m.el.addEventListener('click',async ev=>{const bb=ev.target.closest('[data-v]');if(!bb)return;if(dirty&&!(await confirmBox('Scartare le modifiche nell\'editor?','Apri')))return;const d=clone(rec.history[+bb.dataset.v].data);for(const k of ['art','watermark','setSymbol','overlay'])if(d[k]==='@same')d[k]=rec.data[k];
+      C=mergeCard(d);C.id=rec.id;dirty=true;fillForm();histReset();requestRender();saveDraft();m.close();go('editor');toast('Versione aperta: premi «Salva» per renderla quella attuale.');});}
   if(a==='dup'){const n={...clone(rec),id:uid(),name:rec.name+' (copia)',updated:Date.now()};n.data.id=n.id;n.data.name=n.name;await store.put('cards',n);S.cards.unshift(n);refreshMy();}
   if(a==='del'){if(!(await confirmBox(`Eliminare «${rec.name}» dalla collezione?`)))return;await store.del('cards',rec.id);S.cards=S.cards.filter(c=>c!==rec);if(C.id===rec.id){C.id=null;updateState();}refreshMy();refreshLists();}});
 $('#bkExp').onclick=()=>download(new Blob([JSON.stringify({app:'forgia',v:1,date:new Date().toString(),cards:S.cards,lists:S.lists,presets:[...PRESETS.values()],repos:S.repos})],{type:'application/json'}),'manaforge-studio-backup.json');

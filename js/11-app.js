@@ -40,6 +40,7 @@ addEventListener('hashchange',route);
   fillFonts();fillForm();histReset();refreshMy();refreshLists();route();$('#sfLang').value=S.prefs.lang||'';
   document.fonts.ready.then(requestRender);document.fonts.addEventListener?.('loadingdone',requestRender);
   syncStart();
+  (async()=>{for(const r of S.cards)if(!r.thumb&&r.render){r.thumb=await makeThumb(r.render);await store.raw('cards',r).catch(()=>{});}refreshMy();refreshLists();})();
   try{if(S.cards.length&&navigator.storage?.persist&&!(await navigator.storage.persisted()))navigator.storage.persist();}catch(e){}
   document.documentElement.dataset.ready='1';
   [...new Set(['Cinzel','Crimson Pro',C.nameFont,C.textFont])].forEach(f=>{document.fonts.load(F(f,700,40));document.fonts.load(F(f,400,30,true));document.fonts.load(F(f,400,30));});

@@ -151,7 +151,12 @@ function drawPosOverlay(x){const pp=posOf(activePreset(C),C.layout);if(!pp)retur
 /* drag/zoom dell'arte sull'anteprima */
 let drag=null;const toCv=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*CW/r.width,y:(e.clientY-r.top)*CH/r.height};};
 const inside=(p,b)=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
-cv.addEventListener('pointerdown',e=>{if(posEdit){const h=posHit(toCv(e));if(h){pdrag={...h,p:toCv(e),b0:{...posOf(activePreset(C),C.layout)[h.k]}};cv.setPointerCapture(e.pointerId);}return;}if(!C.art)return;const p=toCv(e),b=artRectFor(C);if(!inside(p,b))return;drag={p,ax:+C.artX,ay:+C.artY,b};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';});
+const PTR=new Map();let pinch=null;
+const pdist=()=>{const [a,b]=[...PTR.values()];return Math.hypot(a.x-b.x,a.y-b.y);};
+cv.addEventListener('pointerdown',e=>{PTR.set(e.pointerId,{x:e.clientX,y:e.clientY});if(PTR.size===2&&C.art&&!posEdit){drag=null;pinch={d:pdist(),z:+C.artZoom||1};return;}},true);
+cv.addEventListener('pointermove',e=>{if(!PTR.has(e.pointerId))return;PTR.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&PTR.size===2){e.stopImmediatePropagation();C.artZoom=clamp(pinch.z*pdist()/pinch.d,.2,4);requestRender();}},true);
+const pend=e=>{PTR.delete(e.pointerId);if(pinch&&PTR.size<2){pinch=null;fillForm();changed();}};cv.addEventListener('pointerup',pend,true);cv.addEventListener('pointercancel',pend,true);
+cv.addEventListener('pointerdown',e=>{if(pinch)return;if(posEdit){const h=posHit(toCv(e));if(h){pdrag={...h,p:toCv(e),b0:{...posOf(activePreset(C),C.layout)[h.k]}};cv.setPointerCapture(e.pointerId);}return;}if(!C.art)return;const p=toCv(e),b=artRectFor(C);if(!inside(p,b))return;drag={p,ax:+C.artX,ay:+C.artY,b};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';});
 cv.addEventListener('pointermove',e=>{if(posEdit){posMove(e);return;}if(!drag)return;const p=toCv(e);C.artX=clamp(drag.ax+(p.x-drag.p.x)/drag.b.w,-1,1);C.artY=clamp(drag.ay+(p.y-drag.p.y)/drag.b.h,-1,1);requestRender();});
 cv.addEventListener('pointerup',()=>{if(pdrag){pdrag=null;const pr=activePreset(C);if(pr){savePreset(pr);renderPos(pr);}return;}if(!drag)return;drag=null;cv.style.cursor='';fillForm();changed();});
 cv.addEventListener('wheel',e=>{if(posEdit||!C.art||!inside(toCv(e),artRectFor(C)))return;e.preventDefault();C.artZoom=clamp((+C.artZoom||1)*(e.deltaY<0?1.06:1/1.06),.2,4);requestRender();clearTimeout(cv._w);cv._w=setTimeout(()=>{fillForm();changed();},250);},{passive:false});
@@ -165,9 +170,15 @@ document.addEventListener('paste',e=>{if(view==='collezione'&&!e.target.closest(
 function renderToCanvas(c){const o=document.createElement('canvas');o.width=CW;o.height=CH;renderCard(o.getContext('2d'),c,false);return o;}
 async function saveCard(copy){
   let render;try{render=renderToCanvas(C).toDataURL('image/jpeg',.93);}catch(e){toast('Non posso salvare: un\'immagine presa da un link blocca l\'esportazione (CORS). Scaricala e caricala come file.','bad');return null;}
-  if(copy||!C.id)C.id=uid();if(copy)C.name=C.name;const rec={id:C.id,name:C.name,data:clone(C),render,updated:Date.now()};
+  const prev=!copy&&C.id?S.cards.find(c=>c.id===C.id):null;
+  if(copy||!C.id)C.id=uid();const rec={id:C.id,name:C.name,data:clone(C),render,thumb:await makeThumb(render),updated:Date.now()};
+  if(prev){const BIG=['art','watermark','setSymbol','overlay'];const h=(prev.history||[]).map(v=>({...v,data:{...v.data}}));
+    for(const v of h)for(const k of BIG)if(v.data[k]==='@same'&&prev.data[k]!==C[k])v.data[k]=prev.data[k];
+    const pd=clone(prev.data);for(const k of BIG)if(pd[k]&&pd[k]===C[k])pd[k]='@same';
+    h.unshift({at:prev.updated,data:pd,thumb:prev.thumb||''});rec.history=h.slice(0,15);}
   await store.put('cards',rec);const i=S.cards.findIndex(c=>c.id===rec.id);if(i>=0)S.cards[i]=rec;else S.cards.unshift(rec);
   dirty=false;updateState();saveDraft();refreshMy();refreshLists();toast(copy?'Copia salvata':'Carta salvata nella collezione','ok');return rec;}
+async function makeThumb(src){try{const im=await loadImg(src);const c=document.createElement('canvas');c.width=250;c.height=350;c.getContext('2d').drawImage(im,0,0,250,350);return c.toDataURL('image/jpeg',.8);}catch(e){return '';}}
 $('#eSave').onclick=()=>saveCard(false);
 $('#backOpen').onclick=async()=>{const r=S.cards.find(c=>c.id===C.backId);if(!r)return toast('Scegli prima una carta per il retro');if(dirty&&!(await confirmBox('Scartare le modifiche non salvate?','Apri il retro')))return;C=mergeCard(clone(r.data));C.id=r.id;dirty=false;fillForm();histReset();requestRender();saveDraft();};
 $('#eUndo').onclick=()=>histGo(-1);$('#eRedo').onclick=()=>histGo(1);
