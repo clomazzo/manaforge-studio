@@ -131,11 +131,12 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
       <label class="f"><span>Costo di mana — es. {2}{W}{U}, {X}{R/G}, {B/P}</span><input class="in" data-k="cost"></label>
       <label class="f"><span>Linea del tipo</span><input class="in" data-k="type"></label>
       <div class="f"><span>Inserisci simbolo nel campo attivo</span><div class="syms" id="symPal"></div></div>
-      <label class="f" data-lay="normal fullart token adventure"><span>Testo delle regole — ~ = nome carta · *corsivo* · (richiamo) in corsivo automatico</span><textarea class="in" rows="5" data-k="rules"></textarea></label>
-      <label class="f" data-lay="normal fullart token adventure saga"><span>Testo di colore</span><textarea class="in" rows="2" data-k="flavor"></textarea></label>
+      <label class="f" data-lay="normal fullart token adventure class leveler split battle"><span>Testo delle regole — ~ = nome carta · *corsivo* · (richiamo) in corsivo automatico</span><textarea class="in" rows="5" data-k="rules"></textarea></label>
+      <label class="f" data-lay="normal fullart token adventure saga split battle"><span>Testo di colore</span><textarea class="in" rows="2" data-k="flavor"></textarea></label>
       <div class="two">
-        <label class="f" data-lay="normal fullart token adventure saga"><span>Forza/Costituzione</span><input class="in" data-k="pt" placeholder="es. 3/3"></label>
+        <label class="f" data-lay="normal fullart token adventure saga leveler"><span>Forza/Costituzione</span><input class="in" data-k="pt" placeholder="es. 3/3"></label>
         <label class="f" data-lay="planeswalker"><span>Fedeltà iniziale</span><input class="in" data-k="loyalty" placeholder="es. 4"></label>
+        <label class="f" data-lay="battle"><span>Difesa</span><input class="in" data-k="defense" placeholder="es. 5"></label>
       </div>
     </div></details>
 
@@ -152,6 +153,22 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
       <p class="mute small">Più capitoli insieme: scrivi «I, II».</p>
     </div></details>
 
+    <details data-lay="class" open><summary>Livelli della classe</summary><div class="bd">
+      <p class="mute small" style="margin:0">Il testo delle regole è il livello 1; qui sotto i livelli successivi con il loro costo.</p>
+      <div id="clList" class="ctl"></div><button type="button" class="btn sm" id="clAdd">+ Livello</button>
+    </div></details>
+    <details data-lay="leveler" open><summary>Fasce di livello</summary><div class="bd">
+      <p class="mute small" style="margin:0">Il testo delle regole e la F/C sono la fascia base (scrivi lì «Sale di livello {2}{W}»).</p>
+      <div id="lvList" class="ctl"></div><button type="button" class="btn sm" id="lvAdd">+ Fascia</button>
+    </div></details>
+    <details data-lay="split" open><summary>Seconda metà (carta divisa)</summary><div class="bd">
+      <p class="mute small" style="margin:0">La prima metà usa nome, costo, tipo, testo e illustrazione principali.</p>
+      <div class="two"><label class="f"><span>Nome</span><input class="in" data-k="split.name"></label><label class="f"><span>Costo</span><input class="in" data-k="split.cost"></label></div>
+      <label class="f"><span>Tipo</span><input class="in" data-k="split.type"></label>
+      <label class="f"><span>Testo</span><textarea class="in" rows="3" data-k="split.rules"></textarea></label>
+      <div class="row"><label class="btn sm">Illustrazione della seconda metà<input type="file" id="splitArt" accept="image/*" hidden></label><button type="button" class="btn sm ghost" id="splitArtClear">Rimuovi</button></div>
+      <label class="f"><span>Zoom</span><div class="rng"><input type="range" min="0.2" max="4" step="0.01" data-k="split.artZoom"><output data-o="split.artZoom"></output></div></label>
+    </div></details>
     <details data-lay="adventure" open><summary>Avventura</summary><div class="bd">
       <div class="two"><label class="f"><span>Nome</span><input class="in" data-k="adv.name"></label><label class="f"><span>Costo</span><input class="in" data-k="adv.cost"></label></div>
       <label class="f"><span>Tipo</span><input class="in" data-k="adv.type"></label>
@@ -167,7 +184,7 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
     <details open><summary>Cornice</summary><div class="bd">
       <div class="two">
         <label class="f"><span>Impaginazione</span><select class="in" data-k="layout">
-          <option value="normal">Normale</option><option value="fullart">Arte estesa / borderless</option><option value="planeswalker">Planeswalker</option><option value="saga">Saga</option><option value="adventure">Avventura</option><option value="token">Pedina</option><option value="none">Nulla, nessun layout (solo immagine)</option></select></label>
+          <option value="normal">Normale</option><option value="fullart">Arte estesa / borderless</option><option value="planeswalker">Planeswalker</option><option value="saga">Saga</option><option value="adventure">Avventura</option><option value="token">Pedina</option><option value="class">Classe</option><option value="leveler">Livellatrice</option><option value="split">Divisa</option><option value="battle">Battaglia</option><option value="none">Nulla, nessun layout (solo immagine)</option></select></label>
         <label class="f"><span>Stile</span><select class="in" data-k="style">
           <option value="modern">Moderno</option><option value="classic">Classico (vecchio bordo)</option><option value="minimal">Minimal piatto</option></select></label>
       </div>
@@ -252,7 +269,7 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
         <div id="psPos" class="posg"></div>
         <div class="row"><button type="button" class="btn sm ghost" id="psPosReset">Ripristina posizioni dello stile</button><button type="button" class="btn sm ghost" id="psFonts">Memorizza font e colori del testo nel preset</button></div>
         <div class="row"><button type="button" class="btn sm" id="psExp">Esporta preset</button><label class="btn sm">Importa preset<input type="file" id="psImp" accept=".json,application/json" hidden></label></div>
-        <p class="mute small">Le posizioni valgono per le impaginazioni Normale, Arte estesa, Avventura e Pedina. Planeswalker e Saga usano sempre lo schema interno.</p>
+        <p class="mute small">Le posizioni si salvano per gruppo: carte normali (anche Arte estesa, Avventura, Pedina, Classe e Livellatrice), Planeswalker e Saga. Divisa e Battaglia usano sempre lo schema interno.</p>
       </div>
       <div id="legacyOv"></div>
     </div></details>
@@ -538,9 +555,12 @@ const DEF=()=>({v:1,id:null,name:'Drago della Forgia',cost:'{3}{R}{R}',type:'Cre
   chapters:[{n:'I',text:'Ogni avversario scarta una carta.'},{n:'II',text:'Pesca due carte.'},{n:'III',text:'Fai ritornare in mano al suo proprietario una creatura bersaglio.'}],
   sagaRem:'(Quando questa Saga entra e dopo la tua acquisizione, aggiungi un segnalino sapere. Sacrificala dopo III.)',
   adv:{name:'Soffio Rovente',cost:'{1}{R}',type:'Istantaneo — Avventura',rules:'Soffio Rovente infligge 2 danni a una creatura bersaglio. (Poi esilia questa carta. Potrai lanciare la creatura più tardi dall\'esilio.)'},
-  boxAlpha:.82,watermark:'',wmAlpha:.15,overlay:'',overlayMode:'over',presetId:'',layerOn:{},backId:''});
+  boxAlpha:.82,watermark:'',wmAlpha:.15,overlay:'',overlayMode:'over',presetId:'',layerOn:{},backId:'',defense:'5',
+  levels:[{cost:'{1}{R}',n:'2',text:'Le creature che controlli prendono +1/+0.'},{cost:'{3}{R}',n:'3',text:'All\'inizio del tuo combattimento, crea una pedina creatura Goblin 1/1 rossa.'}],
+  lvl:[{range:'1-3',text:'Volare',pt:'4/4'},{range:'4+',text:'Volare, travolgere',pt:'6/6'}],
+  split:{name:'Ghiaccio Rovente',cost:'{1}{U}',type:'Istantaneo',rules:'TAPpa un permanente bersaglio.\nPesca una carta.',flavor:'',art:'',artZoom:1}});
 function mergeCard(d){const b=DEF();return Object.assign(b,d||{},{ov:{...b.ov,...(d?.ov||{})},adv:{...b.adv,...(d?.adv||{})},artBox:{...b.artBox,...(d?.artBox||{})},
-  layerOn:{...(d?.layerOn||{})},abilities:Array.isArray(d?.abilities)?d.abilities:b.abilities,chapters:Array.isArray(d?.chapters)?d.chapters:b.chapters,colors:Array.isArray(d?.colors)?d.colors:b.colors});}
+  layerOn:{...(d?.layerOn||{})},split:{...b.split,...(d?.split||{})},levels:Array.isArray(d?.levels)?d.levels:b.levels,lvl:Array.isArray(d?.lvl)?d.lvl:b.lvl,abilities:Array.isArray(d?.abilities)?d.abilities:b.abilities,chapters:Array.isArray(d?.chapters)?d.chapters:b.chapters,colors:Array.isArray(d?.colors)?d.colors:b.colors});}
 
 /* ---------------- rendering ---------------- */
 const CW=750,CH=1050;
@@ -677,20 +697,24 @@ function geo(c){
   if(L==='saga'){g.art={x:386,y:124,w:300,h:770};g.text={x:64,y:124,w:316,h:770};g.type={x:56,y:904,w:638,h:56};}
   if(L==='token'){const has=String(c.rules||'').trim()||String(c.flavor||'').trim();g.title={x:110,y:52,w:530,h:60};g.art={...g.inner};g.type={x:56,y:has?748:872,w:638,h:58};g.text=has?{x:66,y:814,w:618,h:146}:null;}
   const pr=activePreset(c);
-  if(pr&&pr.pos&&POSL.includes(L))for(const [k] of POSK){const v=pr.pos[k];if(!v)continue;if(k==='art'&&L==='fullart')continue;if(k==='text'&&!g.text)continue;g[k]={...v};}
+  const pp=posOf(pr,L);
+  if(pp)for(const [k] of POSK){const v=pp[k];if(!v)continue;if(k==='art'&&L==='fullart')continue;if(k==='text'&&!g.text)continue;g[k]={...v};}
   if(L==='adventure'){g.adv={...g.text,w:Math.round(g.text.w/2)-4};g.text={...g.text,x:g.text.x+g.adv.w+8,w:g.text.w-g.adv.w-8};}
   const ab=c.artBox||{};if([ab.x,ab.y,ab.w,ab.h].every(v=>v!==''&&v!=null&&!isNaN(v))&&+ab.w>0&&+ab.h>0)g.art={x:+ab.x,y:+ab.y,w:+ab.w,h:+ab.h};
   return g;}
-function artRectFor(c){const g=geo(c);if(c.layout==='none')return g.art;return c.devoid&&!['fullart','token'].includes(c.layout)&&!isReplace(c)?g.inner:g.art;}
+function artRectFor(c){if(c.layout==='split'||c.layout==='battle')return {x:-9,y:-9,w:0,h:0};const g=geo(c);if(c.layout==='none')return g.art;return c.devoid&&!['fullart','token'].includes(c.layout)&&!isReplace(c)?g.inner:g.art;}
 const PRESETS=new Map();
 const activePreset=c=>c&&c.presetId?PRESETS.get(c.presetId)||null:null;
 const POSK=[['art','Illustrazione'],['title','Nome'],['cost','Costo'],['type','Tipo'],['set','Simbolo esp.'],['text','Testo'],['pt','F/C'],['info','Info in basso']];
-const POSL=['normal','fullart','adventure','token'];
-function isReplace(c){const pr=activePreset(c);return !!((pr&&pr.mode==='replace'&&POSL.includes(c.layout))||(c.overlay&&c.overlayMode==='replace'));}
+const POSL=['normal','fullart','adventure','token','class','leveler','planeswalker','saga'];
+const posGrp=L=>L==='planeswalker'?'planeswalker':L==='saga'?'saga':['normal','fullart','adventure','token','class','leveler'].includes(L)?'normal':null;
+function posOf(pr,L){const g=posGrp(L);if(!pr||!g)return null;return g==='normal'?pr.pos:(pr.posBy||{})[g]||null;}
+function ensurePos(pr,L){const g=posGrp(L);if(!g)return null;if(g==='normal')return pr.pos||(pr.pos=basePos(C,'normal'));pr.posBy=pr.posBy||{};return pr.posBy[g]||(pr.posBy[g]=basePos(C,g));}
+function isReplace(c){const pr=activePreset(c);return !!((pr&&pr.mode==='replace'&&posOf(pr,c.layout))||(c.overlay&&c.overlayMode==='replace'));}
 function whenOk(w,c,keys){if(!w||w==='always')return true;if(w==='legendary')return !!c.legendary;if(w==='nonlegendary')return !c.legendary;
   const hasPT=!!String(c.pt||'').trim();if(w==='pt')return hasPT;if(w==='nopt')return !hasPT;if(w.startsWith('frame:'))return keys.includes(w.slice(6));return true;}
 function drawLayers(x,c,keys){const pr=activePreset(c);if(!pr)return;for(const l of pr.layers){if((c.layerOn||{})[l.lid]===false||!whenOk(l.when,c,keys))continue;const im=getImg(l.src);if(im)x.drawImage(im,0,0,CW,CH);}}
-function basePos(c){const g=geo({...c,presetId:'',layout:'normal',artBox:{}}),t=g.title,ty=g.type;
+function basePos(c,grp='normal'){const g=geo({...c,presetId:'',layout:grp,artBox:{}}),t=g.title,ty=g.type;
   return {art:{...g.art},title:{...t},cost:{x:t.x+t.w-214,y:Math.round(t.y+t.h*.2),w:200,h:Math.round(t.h*.6)},type:{...ty},set:{x:ty.x+ty.w-78,y:Math.round(ty.y+ty.h*.2),w:64,h:Math.round(ty.h*.6)},text:{...g.text},pt:{...g.pt},info:{x:g.bw+30,y:CH-g.bw-48,w:CW-2*g.bw-60,h:40}};}
 
 /* pezzi della cornice */
@@ -706,8 +730,8 @@ function drawBody(x,c,g,P,hole,alpha=1){
   const I=g.inner;x.save();x.beginPath();x.rect(I.x,I.y,I.w,I.h);if(hole)x.rect(hole.x+hole.w,hole.y,-hole.w,hole.h);x.clip('evenodd');x.globalAlpha=alpha;
   x.fillStyle=paint(x,P.pals,'base',I.x,I.w);x.fillRect(I.x,I.y,I.w,I.h);
   if(c.style!=='minimal'){const v=x.createLinearGradient(0,I.y,0,I.y+I.h);v.addColorStop(0,'rgba(255,255,255,.14)');v.addColorStop(.5,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.28)');x.fillStyle=v;x.fillRect(I.x,I.y,I.w,I.h);
-    x.globalAlpha=alpha*(c.style==='classic'?1:.75);x.drawImage(texture(),0,0);x.globalAlpha=alpha;}
-  if(c.nyx){const r=x.createRadialGradient(CW/2,CH*.35,60,CW/2,CH*.4,CH*.75);r.addColorStop(0,'rgba(255,255,255,.12)');r.addColorStop(1,'rgba(10,10,40,.55)');x.fillStyle=r;x.fillRect(I.x,I.y,I.w,I.h);x.drawImage(stars(),0,0);}
+    x.globalAlpha=alpha*(c.style==='classic'?1:.75);x.drawImage(texture(),I.x,I.y,I.w,I.h);x.globalAlpha=alpha;}
+  if(c.nyx){const r=x.createRadialGradient(I.x+I.w/2,I.y+I.h*.35,60,I.x+I.w/2,I.y+I.h*.4,Math.max(I.w,I.h)*.75);r.addColorStop(0,'rgba(255,255,255,.12)');r.addColorStop(1,'rgba(10,10,40,.55)');x.fillStyle=r;x.fillRect(I.x,I.y,I.w,I.h);x.drawImage(stars(),I.x,I.y,I.w,I.h);}
   if(c.snow){const r=seeded(5);x.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<500;i++){x.globalAlpha=alpha*(.3+r()*.7);x.beginPath();x.arc(I.x+r()*I.w,I.y+r()*I.h,r()*2.4+.5,0,7);x.fill();}x.globalAlpha=alpha;
     const v=x.createLinearGradient(0,I.y,0,I.y+I.h);v.addColorStop(0,'rgba(255,255,255,.35)');v.addColorStop(.3,'rgba(255,255,255,0)');x.fillStyle=v;x.fillRect(I.x,I.y,I.w,I.h);}
   x.restore();}
@@ -729,7 +753,7 @@ function drawBox(x,c,b,P,alpha=1,palsOverride){
     if(c.style!=='minimal'){x.globalAlpha=alpha*.3;x.drawImage(texture(),b.x,b.y,b.w,b.h,b.x,b.y,b.w,b.h);}}
   x.restore();}
 function drawCrown(x,c,g,P){
-  const t=g.title,x0=t.x-12,x1=t.x+t.w+12,top=Math.max(6,t.y-46),band=Math.max(top+14,t.y-20),mid=CW/2;
+  const t=g.title,x0=t.x-12,x1=t.x+t.w+12,top=Math.max(6,t.y-46),band=Math.max(top+14,t.y-20),mid=t.x+t.w/2;
   x.save();x.beginPath();x.moveTo(x0,t.y+t.h*.5);x.lineTo(x0,band+10);x.quadraticCurveTo(x0,band,x0+10,band);x.lineTo(mid-170,band);x.bezierCurveTo(mid-110,band,mid-70,top,mid,top);x.bezierCurveTo(mid+70,top,mid+110,band,mid+170,band);x.lineTo(x1-10,band);x.quadraticCurveTo(x1,band,x1,band+10);x.lineTo(x1,t.y+t.h*.5);x.closePath();
   x.fillStyle=paint(x,P.pals,'base',x0,x1-x0);x.fill();x.save();x.clip();x.globalAlpha=.8;x.drawImage(texture(),0,0);x.globalAlpha=1;
   const sh=x.createLinearGradient(0,top,0,t.y+t.h*.5);sh.addColorStop(0,'rgba(255,255,255,.35)');sh.addColorStop(1,'rgba(0,0,0,.25)');x.fillStyle=sh;x.fillRect(x0,top,x1-x0,t.h);x.restore();
@@ -807,15 +831,68 @@ function drawAdventure(x,c,b,P,ink,tInk,maxS){
   const by=ty.y+ty.h+8,bh=b.y+b.h-by-8;const L=fitRich(x,tokenize(c.adv.rules,c.adv.name,c.remIt),[],Math.min(+c.textMax||38,maxS||99),c.textFont,b.w-28,bh,10);
   drawRich(x,L,b.x+14,by+(bh-L.h)/2,b.w-28,c.textFont,ink,c.textAlign,c.symStyle);}
 
+/* nome, costo, tipo e simbolo d'espansione */
+function drawHeads(x,c,g,L,tInk){
+  const t=g.title,costs=symList(c.cost),cb=g.cost,d=cb?cb.h:Math.round(t.h*.6),gap=d*.1,cw=costs.length?costs.length*(d+gap):0,cR=cb?cb.x+cb.w:t.x+t.w-14,cY=cb?cb.y+cb.h/2:t.y+t.h/2;
+  costs.forEach((s,i)=>drawSym(x,s,cR-cw+i*(d+gap)+d/2+gap/2,cY,d,c.symStyle,true));
+  {let maxW=t.w-30;if(cw&&cY>t.y&&cY<t.y+t.h&&cR-cw<t.x+t.w)maxW=Math.min(maxW,cR-cw-t.x-26);let S=fitLine(x,c.name,c.nameFont,700,t.h*.6*(+c.nameScale||1),maxW);x.font=F(c.nameFont,700,S);x.fillStyle=tInk;
+    x.save();if(tInk==='#fff'){x.shadowColor='rgba(0,0,0,.8)';x.shadowBlur=3;x.shadowOffsetY=1.5;}
+    if(L==='token'&&!costs.length){x.textAlign='center';x.fillText(c.name,t.x+t.w/2,t.y+t.h/2+S*.36);}else{x.textAlign='left';x.fillText(c.name,t.x+16,t.y+t.h/2+S*.36);}x.restore();}
+  {const b=g.type,sl=drawSetSym(x,c,b,g.set),sy=g.set?g.set.y+g.set.h/2:b.y+b.h/2;let mw=b.w-30;if(sy>b.y&&sy<b.y+b.h&&sl<b.x+b.w)mw=Math.min(mw,sl-b.x-22);const S=fitLine(x,c.type,c.nameFont,700,b.h*.52*(+c.nameScale||1),mw);x.font=F(c.nameFont,700,S);x.fillStyle=tInk;x.textAlign='left';
+    x.save();if(tInk==='#fff'){x.shadowColor='rgba(0,0,0,.8)';x.shadowBlur=3;x.shadowOffsetY=1.5;}x.fillText(c.type,b.x+16,b.y+b.h/2+S*.36);x.restore();}
+}
+/* classe: livello 1 + livelli con costo */
+function drawClass(x,c,b,P,ink){const lv=(c.levels||[]).filter(l=>String(l.text||'').trim()||String(l.cost||'').trim());const HB=36;
+  const items=[tokenize(c.rules,c.name,c.remIt),...lv.map(l=>tokenize(l.text,c.name,c.remIt))];
+  const rows=rowsFit(x,c,items,b.w-36,b.h-lv.length*HB,.7);let y=b.y;
+  rows.forEach((r,i)=>{if(i){const l=lv[i-1];x.save();x.fillStyle=paint(x,P.pals,'pin',b.x,b.w,P.acc);x.globalAlpha=.85;x.fillRect(b.x,y,b.w,HB);x.globalAlpha=1;x.fillStyle='rgba(0,0,0,.35)';x.fillRect(b.x,y+HB-2,b.w,2);
+      const cs=symList(l.cost),d=24;let cx=b.x+14;cs.forEach(sy=>{drawSym(x,sy,cx+d/2,y+HB/2,d,c.symStyle,true);cx+=d+3;});
+      x.fillStyle='#111';x.font=F(c.nameFont,700,20);x.textAlign='left';if(cs.length)x.fillText(':',cx,y+HB/2+7);
+      x.textAlign='right';x.font=F(c.nameFont,700,19);x.fillText(`LIVELLO ${l.n||i+1}`,b.x+b.w-14,y+HB/2+7);x.restore();y+=HB;}
+    drawRich(x,r.L,b.x+18,y+(r.h-r.L.h)/2,b.w-36,c.textFont,ink,c.textAlign,c.symStyle);y+=r.h;});}
+/* livellatrice: fasce con F/C */
+function drawLeveler(x,c,b,P,ink,tInk){const bands=[{range:'',text:c.rules,pt:c.pt},...(c.lvl||[])];const LW=78,PW=92;
+  const rows=rowsFit(x,c,bands.map(z=>tokenize(z.text,c.name,c.remIt)),b.w-LW-PW-20,b.h,2.2);let y=b.y;
+  rows.forEach((r,i)=>{const z=bands[i];x.save();if(i){x.fillStyle=`rgba(0,0,0,${.06*i})`;x.fillRect(b.x,y,b.w,r.h);x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=1.5;x.beginPath();x.moveTo(b.x,y);x.lineTo(b.x+b.w,y);x.stroke();
+      x.fillStyle=paint(x,P.pals,'pin',b.x,b.w,P.acc);x.fillRect(b.x+6,y+8,LW-12,r.h-16);x.fillStyle='#111';x.textAlign='center';const two=r.h>=64;x.font=F(c.nameFont,700,two?15:13);x.fillText(two?'LIVELLO':'LIV.',b.x+LW/2,two?y+r.h/2-4:y+r.h/2-2);
+      const S=fitLine(x,String(z.range||''),c.nameFont,700,two?26:16,LW-18);x.font=F(c.nameFont,700,S);x.fillText(String(z.range||''),b.x+LW/2,two?y+r.h/2+S*.9:y+r.h/2+S);}
+    x.restore();const tx=i?b.x+LW:b.x+14,tw=b.w-PW-(i?LW:14)-10;drawRich(x,r.L,tx,y+(r.h-r.L.h)/2,tw,c.textFont,ink,c.textAlign,c.symStyle);
+    if(String(z.pt||'').trim()){const pb={x:b.x+b.w-PW+6,y:y+r.h/2-26,w:PW-16,h:52};drawBar(x,c,pb,P,1);x.save();x.fillStyle=tInk;x.textAlign='center';const S=fitLine(x,z.pt,c.nameFont,700,32,pb.w-12);x.font=F(c.nameFont,700,S);x.fillText(z.pt,pb.x+pb.w/2,pb.y+pb.h/2+S*.36);x.restore();}
+    y+=r.h;});}
+/* divisa: due mezze carte ruotate */
+function colorsOfCost(cost){return [...new Set(symList(cost).join('').toUpperCase().replace(/[^WUBRG]/g,''))];}
+function renderSplit(x,c,preview){x.fillStyle=BORDERS[c.border]||'#0b0b0b';x.fillRect(0,0,CW,CH);
+  const h1={...c,layout:'normal',legendary:false,backId:''},s=c.split||{};
+  const h2=mergeCard({...c,layout:'normal',legendary:false,name:s.name,cost:s.cost,type:s.type,rules:s.rules,flavor:s.flavor||'',pt:'',art:s.art||'',artZoom:s.artZoom||1,artX:0,artY:0,colors:colorsOfCost(s.cost).length?colorsOfCost(s.cost):c.colors,frame:c.frame==='H'?'auto':c.frame});
+  [[h1,CH*.75],[h2,CH*.25]].forEach(([hc,cy])=>{const o=document.createElement('canvas');o.width=CW;o.height=CH;renderCard(o.getContext('2d'),{...hc,rounded:false,foil:false},preview);
+    x.save();x.translate(CW/2,cy);x.rotate(-Math.PI/2);const k=.7;x.drawImage(o,-CW*k/2,-CH*k/2,CW*k,CH*k);x.restore();});
+  x.fillStyle='rgba(255,255,255,.25)';x.fillRect(20,CH/2-1,CW-40,2);}
+/* battaglia: carta orizzontale ruotata */
+function renderBattle(x,c,preview){const W=CH,H=CW,P=palettes(c),bw=c.border==='none'?0:30,st=c.style;
+  const g={bw,inner:{x:bw,y:bw,w:W-2*bw,h:H-2*bw},title:{x:52,y:46,w:W-104,h:58},art:{x:60,y:112,w:W-120,h:376},type:{x:52,y:496,w:W-104,h:52},text:{x:64,y:558,w:W-238,h:150},def:{x:W-160,y:566,w:104,h:128}};
+  x.fillStyle=BORDERS[c.border]||P.pals[0].base;x.fillRect(0,0,W,H);drawBody(x,c,g,P,null);drawArt(x,c,g.art,preview);
+  x.save();x.lineWidth=3;x.strokeStyle='rgba(0,0,0,.85)';x.strokeRect(g.art.x-1.5,g.art.y-1.5,g.art.w+3,g.art.h+3);x.restore();
+  if(c.legendary)drawCrown(x,c,g,P);drawBar(x,c,g.title,P,1);drawBar(x,c,g.type,P,1);drawBox(x,c,g.text,P,1);
+  const tInk=c.ov.title||'#111',ink=c.ov.ink||'#111';drawHeads(x,c,g,'battle',tInk);
+  const b=g.text,Lr=fitRich(x,tokenize(c.rules,c.name,c.remIt),String(c.flavor||'').trim()?tokenize(c.flavor,c.name,false,true):[],Math.min(+c.textMax||38,34),c.textFont,b.w-36,b.h-20,10);
+  drawRich(x,Lr,b.x+18,b.y+10+(b.h-20-Lr.h)/2,b.w-36,c.textFont,ink,c.textAlign,c.symStyle);
+  if(String(c.defense||'').trim()){const d=g.def,cx=d.x+d.w/2;x.save();x.beginPath();x.moveTo(d.x,d.y+16);x.quadraticCurveTo(cx,d.y-10,d.x+d.w,d.y+16);x.lineTo(d.x+d.w,d.y+d.h*.55);x.quadraticCurveTo(d.x+d.w,d.y+d.h*.85,cx,d.y+d.h);x.quadraticCurveTo(d.x,d.y+d.h*.85,d.x,d.y+d.h*.55);x.closePath();
+    x.fillStyle='#151515';x.fill();x.lineWidth=4;x.strokeStyle='#d8d0bd';x.stroke();x.fillStyle='#fff';x.textAlign='center';const S=fitLine(x,String(c.defense),c.nameFont,700,48,d.w-20);x.font=F(c.nameFont,700,S);x.fillText(String(c.defense),cx,d.y+d.h*.52+S*.36);x.restore();}
+  x.save();x.fillStyle='#f1eee6';x.shadowColor='rgba(0,0,0,.9)';x.shadowBlur=3;x.font='600 16px Inter, sans-serif';x.textAlign='left';
+  x.fillText([`${c.collector||''}`,(c.setCode||'').toUpperCase(),c.lang,c.artist?'✎ '+c.artist:''].filter(Boolean).join('   '),bw+30,H-bw-8);
+  x.textAlign='right';x.font='500 14px Inter, sans-serif';x.fillText([c.copyright,c.proxy?'PROXY – NON IN VENDITA':''].filter(Boolean).join('  ·  '),W-bw-190,H-bw-8);x.restore();}
+function foilFx(x){x.save();x.globalCompositeOperation='soft-light';const fg=x.createLinearGradient(0,0,CW,CH);['#ff5f6d','#ffc371','#fffb7d','#6dffb3','#5fb8ff','#c77dff','#ff5f6d'].forEach((s,i,a)=>fg.addColorStop(i/(a.length-1),s));x.globalAlpha=.55;x.fillStyle=fg;x.fillRect(0,0,CW,CH);x.restore();}
 /* rendering completo */
 function renderCard(x,c,preview){
   x.save();x.clearRect(0,0,CW,CH);if(c.rounded){rrp(x,0,0,CW,CH,38);x.clip();}
   const g=geo(c),P=palettes(c),L=c.layout,st=c.style;
+  if(L==='split'){renderSplit(x,c,preview);if(c.foil)foilFx(x);x.restore();return;}
+  if(L==='battle'){const o=document.createElement('canvas');o.width=CH;o.height=CW;renderBattle(o.getContext('2d'),c,preview);x.fillStyle='#000';x.fillRect(0,0,CW,CH);x.translate(CW,0);x.rotate(Math.PI/2);x.drawImage(o,0,0);x.setTransform(1,0,0,1,0,0);if(c.rounded){rrp(x,0,0,CW,CH,38);x.clip();}if(c.foil)foilFx(x);x.restore();return;}
   if(L==='none'){x.fillStyle='#000';x.fillRect(0,0,CW,CH);drawArt(x,c,g.art,preview);drawLayers(x,c,P.keys);
     if(c.foil){x.save();x.globalCompositeOperation='soft-light';const fg=x.createLinearGradient(0,0,CW,CH);['#ff5f6d','#ffc371','#fffb7d','#6dffb3','#5fb8ff','#c77dff','#ff5f6d'].forEach((s,i,a)=>fg.addColorStop(i/(a.length-1),s));x.globalAlpha=.55;x.fillStyle=fg;x.fillRect(0,0,CW,CH);x.restore();}
     x.restore();return;}
   const bcol=BORDERS[c.border];x.fillStyle=bcol||P.pals[0].base;x.fillRect(0,0,CW,CH);
-  const replace=isReplace(c),pr=activePreset(c),usePos=!!(pr&&POSL.includes(L));
+  const replace=isReplace(c),pr=activePreset(c),usePos=!!posOf(pr,L);
   const full=['fullart','token'].includes(L);
   const ink=c.ov.ink||'#111';
   let tInk=c.ov.title||'#111';
@@ -831,25 +908,19 @@ function renderCard(x,c,preview){
     if(c.legendary)drawCrown(x,c,g,P);
     drawBar(x,c,g.title,P,barA,L==='token');
     drawBar(x,c,g.type,P,barA);
-    if(L==='normal'||L==='fullart'||L==='token'&&g.text)drawBox(x,c,g.text,P,boxA);
+    if(['normal','fullart','class','leveler'].includes(L)||L==='token'&&g.text)drawBox(x,c,g.text,P,boxA);
     if(L==='adventure')drawBox(x,c,g.text,P,1);
     if(c.overlay){const o=getImg(c.overlay);if(o)x.drawImage(o,0,0,CW,CH);}
     if(usePos)drawLayers(x,c,P.keys);
   }
   /* filigrana */
   if(c.watermark&&g.text&&L!=='saga'){const w=getImg(c.watermark);if(w){const b=g.text,s=Math.min(b.w*.7/w.naturalWidth,b.h*.85/w.naturalHeight);x.save();x.globalAlpha=+c.wmAlpha;x.drawImage(w,b.x+(b.w-w.naturalWidth*s)/2,b.y+(b.h-w.naturalHeight*s)/2,w.naturalWidth*s,w.naturalHeight*s);x.restore();}}
-  /* titolo e costo */
-  const t=g.title,costs=symList(c.cost),cb=g.cost,d=cb?cb.h:Math.round(t.h*.6),gap=d*.1,cw=costs.length?costs.length*(d+gap):0,cR=cb?cb.x+cb.w:t.x+t.w-14,cY=cb?cb.y+cb.h/2:t.y+t.h/2;
-  costs.forEach((s,i)=>drawSym(x,s,cR-cw+i*(d+gap)+d/2+gap/2,cY,d,c.symStyle,true));
-  {let maxW=t.w-30;if(cw&&cY>t.y&&cY<t.y+t.h&&cR-cw<t.x+t.w)maxW=Math.min(maxW,cR-cw-t.x-26);let S=fitLine(x,c.name,c.nameFont,700,t.h*.6*(+c.nameScale||1),maxW);x.font=F(c.nameFont,700,S);x.fillStyle=tInk;
-    x.save();if(tInk==='#fff'){x.shadowColor='rgba(0,0,0,.8)';x.shadowBlur=3;x.shadowOffsetY=1.5;}
-    if(L==='token'&&!costs.length){x.textAlign='center';x.fillText(c.name,t.x+t.w/2,t.y+t.h/2+S*.36);}else{x.textAlign='left';x.fillText(c.name,t.x+16,t.y+t.h/2+S*.36);}x.restore();}
-  /* tipo + simbolo */
-  {const b=g.type,sl=drawSetSym(x,c,b,g.set),sy=g.set?g.set.y+g.set.h/2:b.y+b.h/2;let mw=b.w-30;if(sy>b.y&&sy<b.y+b.h&&sl<b.x+b.w)mw=Math.min(mw,sl-b.x-22);const S=fitLine(x,c.type,c.nameFont,700,b.h*.52*(+c.nameScale||1),mw);x.font=F(c.nameFont,700,S);x.fillStyle=tInk;x.textAlign='left';
-    x.save();if(tInk==='#fff'){x.shadowColor='rgba(0,0,0,.8)';x.shadowBlur=3;x.shadowOffsetY=1.5;}x.fillText(c.type,b.x+16,b.y+b.h/2+S*.36);x.restore();}
+  drawHeads(x,c,g,L,tInk);
   /* testo */
   if(L==='planeswalker')drawAbilities(x,c,g.text,P,ink);
   else if(L==='saga')drawSaga(x,c,g.text,P,ink);
+  else if(L==='class')drawClass(x,c,g.text,P,ink);
+  else if(L==='leveler')drawLeveler(x,c,g.text,P,ink,tInk);
   else if(g.text){
     const b=g.text,ptH=String(c.pt||'').trim()&&st!=='classic'&&!usePos?20:0;
     const Lr=fitRich(x,tokenize(c.rules,c.name,c.remIt),String(c.flavor||'').trim()?tokenize(c.flavor,c.name,false,true):[],+c.textMax||38,c.textFont,b.w-36,b.h-24-ptH,10);
@@ -858,7 +929,7 @@ function renderCard(x,c,preview){
   /* forza/costituzione o fedeltà */
   if(L==='planeswalker'){if(String(c.loyalty||'').trim()){const b=g.pt;x.save();const cx=b.x+b.w/2,cy=b.y+b.h/2;x.beginPath();x.moveTo(cx-b.w/2,cy-b.h/2+6);x.quadraticCurveTo(cx,cy-b.h/2-6,cx+b.w/2,cy-b.h/2+6);x.lineTo(cx+b.w/2,cy+b.h*.15);x.quadraticCurveTo(cx+b.w/2,cy+b.h/2,cx,cy+b.h/2+6);x.quadraticCurveTo(cx-b.w/2,cy+b.h/2,cx-b.w/2,cy+b.h*.15);x.closePath();
     x.fillStyle='#151515';x.fill();x.lineWidth=3.5;x.strokeStyle='#d8d0bd';x.stroke();x.fillStyle='#fff';x.textAlign='center';const S=fitLine(x,c.loyalty,c.nameFont,700,40,b.w-20);x.font=F(c.nameFont,700,S);x.fillText(c.loyalty,cx,cy+S*.38);x.restore();}}
-  else drawPT(x,c,L==='saga'?{x:560,y:966,w:128,h:48}:g.pt,P,tInk,replace);
+  else if(L!=='leveler'&&L!=='class')drawPT(x,c,L==='saga'?{x:560,y:966,w:128,h:48}:g.pt,P,tInk,replace);
   /* informazioni in basso */
   {const dark=c.border==='white'||c.border==='silver'||(c.border==='none'&&lum(P.pals[0].base)>.6);const col=c.ov.info||(dark?'#111':'#f1eee6');
     const rl={common:'C',uncommon:'U',rare:'R',mythic:'M',special:'S'}[c.rarity]||'';
@@ -887,7 +958,7 @@ const BASEFONTS=['Cinzel','Marcellus SC','Spectral SC','Alegreya Sans SC','Crims
 function fillFonts(){const all=[...BASEFONTS,...S.fonts];$$('.fontSel').forEach(s=>{s.innerHTML=all.map(f=>`<option>${esc(f)}</option>`).join('');s.value=getPath(C,s.dataset.k);});}
 const getPath=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
 function setPath(o,p,v){const k=p.split('.');let t=o;for(let i=0;i<k.length-1;i++)t=t[k[i]];t[k[k.length-1]]=v;}
-const fmtO=(k,v)=>k==='boxAlpha'||k==='wmAlpha'?Math.round(v*100)+'%':k==='artZoom'||k==='nameScale'?(+v).toFixed(2)+'×':k==='textMax'?v+'px':(+v).toFixed(2);
+const fmtO=(k,v)=>/artZoom$/.test(k)?(+v).toFixed(2)+'×':k==='boxAlpha'||k==='wmAlpha'?Math.round(v*100)+'%':k==='artZoom'||k==='nameScale'?(+v).toFixed(2)+'×':k==='textMax'?v+'px':(+v).toFixed(2);
 function syncOut(){$$('output[data-o]').forEach(o=>{o.textContent=fmtO(o.dataset.o,getPath(C,o.dataset.o));});}
 function fillForm(){
   $$('#edForm [data-k]').forEach(el=>{const v=getPath(C,el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else el.value=v??'';});
@@ -895,7 +966,7 @@ function fillForm(){
   fillBackSel();renderDyn();renderOv();syncOut();updateLay();updateState();fillPresets();}
 function fillBackSel(){const s=$('#backSel');s.innerHTML='<option value="">Nessuno</option>'+S.cards.filter(c=>c.id!==C.id).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');s.value=S.cards.some(c=>c.id===C.backId)?C.backId:'';}
 function updateLay(){$$('#edForm [data-lay]').forEach(el=>{el.hidden=!el.dataset.lay.split(' ').includes(C.layout);});}
-function changed(k){requestRender();saveDraft();if(k==='layout')updateLay();syncOut();markDirty();histLater();}
+function changed(k){requestRender();saveDraft();if(k==='layout'){updateLay();const pr=activePreset(C);if(pr)renderPos(pr);}syncOut();markDirty();histLater();}
 /* annulla / ripristina: istantanee leggere (le stringhe, anche le immagini, non vengono duplicate) */
 const HIST={st:[],i:-1,lock:false,t:0};
 function snap(o){if(Array.isArray(o))return o.map(snap);if(o&&typeof o==='object'){const r={};for(const k in o)r[k]=snap(o[k]);return r;}return o;}
@@ -911,6 +982,8 @@ function updateState(){$('#edState').textContent=C.id?(dirty?'Modifiche non salv
 $('#edForm').addEventListener('input',e=>{const el=e.target;
   if(el.dataset.ab!=null){C.abilities[+el.dataset.ab][el.dataset.f]=el.value;return changed();}
   if(el.dataset.ch!=null){C.chapters[+el.dataset.ch][el.dataset.f]=el.value;return changed();}
+  if(el.dataset.cl!=null){C.levels[+el.dataset.cl][el.dataset.f]=el.value;return changed();}
+  if(el.dataset.lv!=null){C.lvl[+el.dataset.lv][el.dataset.f]=el.value;return changed();}
   if(el.closest('#chips')){C.colors=$$('#chips input').filter(i=>i.checked).map(i=>i.value);return changed();}
   if(el.dataset.ov){C.ov[el.dataset.ov]=el.value;renderOv();return changed();}
   const k=el.dataset.k;if(!k)return;
@@ -923,13 +996,21 @@ let lastField=null;$('#edForm').addEventListener('focusin',e=>{if(e.target.match
 $('#symPal').addEventListener('mousedown',e=>e.preventDefault());
 $('#symPal').addEventListener('click',e=>{const b=e.target.closest('[data-ins]');if(!b)return;const f=lastField||$('[data-k=rules]');const s=f.selectionStart??f.value.length,en=f.selectionEnd??s;
   f.value=f.value.slice(0,s)+b.dataset.ins+f.value.slice(en);f.focus();f.selectionStart=f.selectionEnd=s+b.dataset.ins.length;f.dispatchEvent(new Event('input',{bubbles:true}));});
-function renderDyn(){
+function renderDynX(){
+  $('#clList').innerHTML=C.levels.map((a,i)=>`<div class="dyn" style="grid-template-columns:90px 50px 1fr 30px"><input class="in" data-cl="${i}" data-f="cost" value="${esc(a.cost)}" placeholder="{2}{W}" aria-label="Costo"><input class="in" data-cl="${i}" data-f="n" value="${esc(a.n)}" placeholder="2" aria-label="Livello"><textarea class="in" rows="2" data-cl="${i}" data-f="text" aria-label="Testo">${esc(a.text)}</textarea><button type="button" class="ib" data-cldel="${i}" title="Rimuovi">×</button></div>`).join('');
+  $('#lvList').innerHTML=C.lvl.map((a,i)=>`<div class="dyn" style="grid-template-columns:70px 1fr 60px 30px"><input class="in" data-lv="${i}" data-f="range" value="${esc(a.range)}" placeholder="1-3" aria-label="Livelli"><textarea class="in" rows="2" data-lv="${i}" data-f="text" aria-label="Testo">${esc(a.text)}</textarea><input class="in" data-lv="${i}" data-f="pt" value="${esc(a.pt)}" placeholder="2/2" aria-label="F/C"><button type="button" class="ib" data-lvdel="${i}" title="Rimuovi">×</button></div>`).join('');}
+function renderDyn(){renderDynX();
   $('#abList').innerHTML=C.abilities.map((a,i)=>`<div class="dyn"><input class="in" data-ab="${i}" data-f="cost" value="${esc(a.cost)}" placeholder="+1" aria-label="Costo"><textarea class="in" rows="2" data-ab="${i}" data-f="text" aria-label="Testo">${esc(a.text)}</textarea><button type="button" class="ib" data-abdel="${i}" title="Rimuovi">×</button></div>`).join('');
   $('#chList').innerHTML=C.chapters.map((a,i)=>`<div class="dyn"><input class="in" data-ch="${i}" data-f="n" value="${esc(a.n)}" placeholder="I" aria-label="Capitolo"><textarea class="in" rows="2" data-ch="${i}" data-f="text" aria-label="Testo">${esc(a.text)}</textarea><button type="button" class="ib" data-chdel="${i}" title="Rimuovi">×</button></div>`).join('');}
+$('#clAdd').onclick=()=>{C.levels.push({cost:'{2}',n:String(C.levels.length+2),text:''});renderDyn();changed();};
+$('#lvAdd').onclick=()=>{C.lvl.push({range:'',text:'',pt:''});renderDyn();changed();};
+$('#splitArt').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;C.split.art=await readFile(f);C.split.artZoom=1;changed();};
+$('#splitArtClear').onclick=()=>{C.split.art='';changed();};
 $('#abAdd').onclick=()=>{C.abilities.push({cost:'+1',text:''});renderDyn();changed();};
 $('#chAdd').onclick=()=>{const R=['I','II','III','IV','V','VI','VII'];C.chapters.push({n:R[C.chapters.length]||'',text:''});renderDyn();changed();};
 $('#edForm').addEventListener('click',e=>{const a=e.target.closest('[data-abdel]'),c=e.target.closest('[data-chdel]');
-  if(a){C.abilities.splice(+a.dataset.abdel,1);renderDyn();changed();}if(c){C.chapters.splice(+c.dataset.chdel,1);renderDyn();changed();}
+  if(a){C.abilities.splice(+a.dataset.abdel,1);renderDyn();changed();}
+  {const q=e.target.closest('[data-cldel]'),v=e.target.closest('[data-lvdel]');if(q){C.levels.splice(+q.dataset.cldel,1);renderDyn();changed();}if(v){C.lvl.splice(+v.dataset.lvdel,1);renderDyn();changed();}}if(c){C.chapters.splice(+c.dataset.chdel,1);renderDyn();changed();}
   const r=e.target.closest('[data-ovr]');if(r){C.ov[r.dataset.ovr]='';renderOv();changed();}});
 const OVL=[['frame','Cornice'],['pin','Profili e bordi interni'],['bar','Barre nome/tipo'],['box','Riquadro del testo'],['title','Testo nome/tipo'],['ink','Testo regole'],['info','Info in basso']];
 function renderOv(){const P=palettes({...C,ov:{}});const def={frame:P.pals[0].base,pin:P.pals[0].pin,bar:P.pals[0].light,box:P.pals[0].box,title:'#111111',ink:'#111111',info:'#f1eee6'};
@@ -973,7 +1054,9 @@ function fillPresets(){const s=$('#psSel');const pr=activePreset(C);
 function renderLayers(pr){$('#psLayers').innerHTML=pr.layers.length?pr.layers.map((l,i)=>`<div class="lay"><input type="checkbox" data-lon="${l.lid}" ${(C.layerOn||{})[l.lid]===false?'':'checked'} aria-label="Visibile in questa carta"><img src="${esc(l.src)}" alt=""><input class="in" data-lname="${l.lid}" value="${esc(l.name)}" aria-label="Nome livello">
     <div class="lw"><select class="in" data-lwhen="${l.lid}" aria-label="Quando mostrarlo">${WHEN.map(([v,t])=>`<option value="${v}" ${(l.when||'always')===v?'selected':''}>${t}</option>`).join('')}</select><button type="button" class="ib" data-lmv="${i}" data-d="-1" ${i?'':'disabled'} aria-label="Più in basso">↑</button><button type="button" class="ib" data-lmv="${i}" data-d="1" ${i<pr.layers.length-1?'':'disabled'} aria-label="Più in alto">↓</button><button type="button" class="ib" data-ldel="${i}" aria-label="Elimina livello">×</button></div></div>`).join('')
     :'<p class="mute small">Nessun livello: aggiungi i PNG della cornice.</p>';}
-function renderPos(pr){$('#psPos').innerHTML='<b></b><b>X</b><b>Y</b><b>Largh.</b><b>Alt.</b>'+POSK.map(([k,l])=>{const b=pr.pos[k]||{};return `<b>${l}</b>`+['x','y','w','h'].map(f=>`<input class="in" type="number" step="1" data-pos="${k}.${f}" value="${b[f]??''}" aria-label="${l} ${f}">`).join('');}).join('');}
+function renderPos(pr){const pp=posOf(pr,C.layout),grp=posGrp(C.layout);
+  if(!pp){$('#psPos').innerHTML=grp?`<p class="mute small" style="grid-column:1/-1;margin:0">Per «${grp==='planeswalker'?'Planeswalker':'Saga'}» il preset usa ancora lo schema interno.</p><button type="button" class="btn sm" data-mkpos style="grid-column:1/-1">Usa posizioni personalizzate per questa impaginazione</button>`:'<p class="mute small" style="grid-column:1/-1;margin:0">Questa impaginazione non usa le posizioni dei preset.</p>';return;}
+  $('#psPos').innerHTML='<b></b><b>X</b><b>Y</b><b>Largh.</b><b>Alt.</b>'+POSK.map(([k,l])=>{const b=pp[k]||{};return `<b>${l}</b>`+['x','y','w','h'].map(f=>`<input class="in" type="number" step="1" data-pos="${k}.${f}" value="${b[f]??''}" aria-label="${l} ${f}">`).join('');}).join('');}
 function newPreset(name){const pr={id:'preset:'+uid(),name,mode:'replace',layers:[],pos:basePos(C),created:Date.now()};PRESETS.set(pr.id,pr);savePreset(pr);C.presetId=pr.id;fillPresets();changed();return pr;}
 $('#psSel').addEventListener('change',e=>{e.stopPropagation();C.presetId=e.target.value;const pr=activePreset(C);
   if(pr&&pr.fonts){C.nameFont=pr.fonts.nameFont||C.nameFont;C.textFont=pr.fonts.textFont||C.textFont;Object.assign(C.ov,pr.fonts.ov||{});fillForm();}else fillPresets();changed();});
@@ -989,33 +1072,34 @@ $('#psBox').addEventListener('input',e=>{const el=e.target,pr=activePreset(C);
   if(el.dataset.lon){C.layerOn={...(C.layerOn||{}),[el.dataset.lon]:el.checked};changed();}
   else if(pr&&el.dataset.lname){const l=pr.layers.find(l=>l.lid===el.dataset.lname);if(l){l.name=el.value;savePreset(pr);}}
   else if(pr&&el.dataset.lwhen){const l=pr.layers.find(l=>l.lid===el.dataset.lwhen);if(l){l.when=el.value;savePreset(pr);requestRender();}}
-  else if(pr&&el.dataset.pos){const [k,f]=el.dataset.pos.split('.');if(el.value==='')return;pr.pos[k]=pr.pos[k]||{x:0,y:0,w:100,h:40};pr.pos[k][f]=Math.round(+el.value);savePreset(pr);requestRender();}});
+  else if(pr&&el.dataset.pos){const pp=posOf(pr,C.layout);if(!pp)return;const [k,f]=el.dataset.pos.split('.');if(el.value==='')return;pp[k]=pp[k]||{x:0,y:0,w:100,h:40};pp[k][f]=Math.round(+el.value);savePreset(pr);requestRender();}});
 $('#psBox').addEventListener('click',async e=>{const pr=activePreset(C);const b=e.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-lmv')){const i=+b.dataset.lmv,j=i+ +b.dataset.d;[pr.layers[i],pr.layers[j]]=[pr.layers[j],pr.layers[i]];savePreset(pr);renderLayers(pr);requestRender();}
+  if(b.hasAttribute('data-mkpos')){ensurePos(pr,C.layout);savePreset(pr);renderPos(pr);requestRender();}
   if(b.hasAttribute('data-ldel')){pr.layers.splice(+b.dataset.ldel,1);savePreset(pr);renderLayers(pr);requestRender();}
   if(b.hasAttribute('data-legdel')){C.overlay='';fillPresets();changed();}
   if(b.hasAttribute('data-legconv')){const n=newPreset('Cornice importata');n.mode=C.overlayMode==='replace'?'replace':'over';n.layers.push({lid:uid(),name:'Cornice',src:C.overlay,when:'always'});C.overlay='';savePreset(n);fillPresets();changed();}});
 $('#posEdit').addEventListener('change',e=>{e.stopPropagation();posEdit=e.target.checked;if(posEdit&&!activePreset(C))newPreset('Le mie posizioni');
-  if(posEdit&&!POSL.includes(C.layout))toast('Le posizioni personalizzate valgono solo per Normale, Arte estesa, Avventura e Pedina.');cv.style.cursor=posEdit?'crosshair':'';requestRender();});
-$('#psPosReset').onclick=()=>{const pr=activePreset(C);pr.pos=basePos(C);savePreset(pr);renderPos(pr);requestRender();};
+  if(posEdit&&!posGrp(C.layout))toast('Questa impaginazione non usa le posizioni dei preset.');else if(posEdit){ensurePos(activePreset(C),C.layout);savePreset(activePreset(C));renderPos(activePreset(C));}cv.style.cursor=posEdit?'crosshair':'';requestRender();});
+$('#psPosReset').onclick=()=>{const pr=activePreset(C),grp=posGrp(C.layout);if(!grp)return;if(grp==='normal')pr.pos=basePos(C,'normal');else{pr.posBy=pr.posBy||{};pr.posBy[grp]=basePos(C,grp);}savePreset(pr);renderPos(pr);requestRender();};
 $('#psFonts').onclick=()=>{const pr=activePreset(C);pr.fonts={nameFont:C.nameFont,textFont:C.textFont,ov:{title:C.ov.title,ink:C.ov.ink,info:C.ov.info}};savePreset(pr);toast('Font e colori del testo memorizzati: verranno applicati quando scegli questo preset.','ok');};
 $('#psExp').onclick=()=>{const pr=activePreset(C);download(new Blob([JSON.stringify({app:'forgia-preset',v:1,preset:pr})],{type:'application/json'}),fname(pr.name)+'.manaforge-preset.json');};
 $('#psImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await readFile(f,'text'));const pr=j.preset;if(j.app!=='forgia-preset'||!pr||!Array.isArray(pr.layers))throw 0;
   if(PRESETS.has(pr.id))pr.id='preset:'+uid();pr.pos=pr.pos||basePos(C);PRESETS.set(pr.id,pr);savePreset(pr);C.presetId=pr.id;fillPresets();changed();toast(`Preset «${pr.name}» importato`,'ok');}catch(err){toast('File di preset non valido','bad');}};
-function posHit(p){const pr=activePreset(C);if(!pr)return null;for(const [k] of [...POSK].reverse()){const b=pr.pos[k];if(!b)continue;
+function posHit(p){const pp=posOf(activePreset(C),C.layout);if(!pp)return null;for(const [k] of [...POSK].reverse()){const b=pp[k];if(!b)continue;
   if(Math.abs(p.x-(b.x+b.w))<=22&&Math.abs(p.y-(b.y+b.h))<=22)return {k,rs:true};if(inside(p,b))return {k,rs:false};}return null;}
 function posMove(e){const p=toCv(e);if(!pdrag){const h=posHit(p);cv.style.cursor=h?(h.rs?'nwse-resize':'move'):'crosshair';return;}
-  const pr=activePreset(C),b=pr.pos[pdrag.k],dx=Math.round(p.x-pdrag.p.x),dy=Math.round(p.y-pdrag.p.y);
+  const b=posOf(activePreset(C),C.layout)[pdrag.k],dx=Math.round(p.x-pdrag.p.x),dy=Math.round(p.y-pdrag.p.y);
   if(pdrag.rs){b.w=Math.max(10,pdrag.b0.w+dx);b.h=Math.max(8,pdrag.b0.h+dy);}else{b.x=pdrag.b0.x+dx;b.y=pdrag.b0.y+dy;}requestRender();}
-function drawPosOverlay(x){const pr=activePreset(C);if(!pr)return;x.save();x.font='700 16px Inter, sans-serif';x.textBaseline='alphabetic';x.textAlign='left';
-  POSK.forEach(([k,l],i)=>{const b=pr.pos[k];if(!b)return;const col=`hsl(${(i*47+10)%360},95%,58%)`;x.strokeStyle='rgba(0,0,0,.6)';x.lineWidth=5;x.strokeRect(b.x,b.y,b.w,b.h);
+function drawPosOverlay(x){const pp=posOf(activePreset(C),C.layout);if(!pp)return;x.save();x.font='700 16px Inter, sans-serif';x.textBaseline='alphabetic';x.textAlign='left';
+  POSK.forEach(([k,l],i)=>{const b=pp[k];if(!b)return;const col=`hsl(${(i*47+10)%360},95%,58%)`;x.strokeStyle='rgba(0,0,0,.6)';x.lineWidth=5;x.strokeRect(b.x,b.y,b.w,b.h);
     x.strokeStyle=col;x.lineWidth=2.5;x.setLineDash([10,6]);x.strokeRect(b.x,b.y,b.w,b.h);x.setLineDash([]);x.fillStyle=col;x.fillRect(b.x+b.w-14,b.y+b.h-14,14,14);
     const tw=x.measureText(l).width,ly=b.y>=22?b.y-22:b.y;x.fillRect(b.x,ly,tw+10,22);x.fillStyle='#000';x.fillText(l,b.x+5,ly+16);});x.restore();}
 
 /* drag/zoom dell'arte sull'anteprima */
 let drag=null;const toCv=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*CW/r.width,y:(e.clientY-r.top)*CH/r.height};};
 const inside=(p,b)=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
-cv.addEventListener('pointerdown',e=>{if(posEdit){const h=posHit(toCv(e));if(h){const pr=activePreset(C);pdrag={...h,p:toCv(e),b0:{...pr.pos[h.k]}};cv.setPointerCapture(e.pointerId);}return;}if(!C.art)return;const p=toCv(e),b=artRectFor(C);if(!inside(p,b))return;drag={p,ax:+C.artX,ay:+C.artY,b};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';});
+cv.addEventListener('pointerdown',e=>{if(posEdit){const h=posHit(toCv(e));if(h){pdrag={...h,p:toCv(e),b0:{...posOf(activePreset(C),C.layout)[h.k]}};cv.setPointerCapture(e.pointerId);}return;}if(!C.art)return;const p=toCv(e),b=artRectFor(C);if(!inside(p,b))return;drag={p,ax:+C.artX,ay:+C.artY,b};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';});
 cv.addEventListener('pointermove',e=>{if(posEdit){posMove(e);return;}if(!drag)return;const p=toCv(e);C.artX=clamp(drag.ax+(p.x-drag.p.x)/drag.b.w,-1,1);C.artY=clamp(drag.ay+(p.y-drag.p.y)/drag.b.h,-1,1);requestRender();});
 cv.addEventListener('pointerup',()=>{if(pdrag){pdrag=null;const pr=activePreset(C);if(pr){savePreset(pr);renderPos(pr);}return;}if(!drag)return;drag=null;cv.style.cursor='';fillForm();changed();});
 cv.addEventListener('wheel',e=>{if(posEdit||!C.art||!inside(toCv(e),artRectFor(C)))return;e.preventDefault();C.artZoom=clamp((+C.artZoom||1)*(e.deltaY<0?1.06:1/1.06),.2,4);requestRender();clearTimeout(cv._w);cv._w=setTimeout(()=>{fillForm();changed();},250);},{passive:false});

@@ -194,3 +194,17 @@ test('editor: retro personale collegato', async ({page}) => {
   await expect(page.locator('#prSum')).toContainText('1 carte');
   await expect(page.locator('#prPrev .sheet')).toHaveCount(2);
 });
+
+test('preset: posizioni separate per Planeswalker', async ({page}) => {
+  const errs = trackErrors(page);
+  await go(page, 'editor'); await openDetails(page);
+  await page.click('#psNew');
+  await setField(page, '[data-k=layout]', 'planeswalker');
+  await expect(page.locator('#psPos [data-mkpos]')).toHaveCount(1);
+  await page.click('#psPos [data-mkpos]');
+  await expect(page.locator('#psPos [data-pos="text.y"]')).toHaveValue('668');
+  await setField(page, '[data-pos="text.y"]', '700');
+  await setField(page, '[data-k=layout]', 'normal');
+  await expect(page.locator('#psPos [data-pos="text.y"]')).toHaveValue('656');
+  expect(errs).toEqual([]);
+});
