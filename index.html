@@ -35,6 +35,7 @@ select.in{width:auto}
 .in.sm{width:74px;min-height:34px;padding:6px 8px}
 .btn{display:inline-flex;align-items:center;gap:6px;justify-content:center;min-height:38px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-weight:600;text-decoration:none;white-space:nowrap}
 .btn:hover{border-color:#4a5059;background:#2b3036}
+a.btn{color:var(--ink)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#1a1408}
 .btn.pri:hover{background:var(--acc2)}
 .btn.ghost{background:transparent}
@@ -329,6 +330,9 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
 .ent .meta{font-size:12px;color:var(--mute)}
 .ent .q{display:flex;gap:4px;align-items:center}
 .ent .q b{min-width:24px;text-align:center}
+.imp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#16191c}
+.imp summary{cursor:pointer;font-weight:700;color:var(--acc2)}
+#impPrev img{width:120px;aspect-ratio:63/88;object-fit:cover;border-radius:6px;background:#0a0b0c}
 .empty{padding:26px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:10px}
 @media(max-width:900px){.colgrid{grid-template-columns:1fr}}
 </style>
@@ -341,6 +345,21 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
     <div class="panel">
       <div class="ph"><h2>Liste</h2><select class="in sm listSel" id="colList" style="width:auto"></select>
         <button type="button" class="btn sm" id="lNew">Nuova</button><button type="button" class="btn sm ghost" id="lRen">Rinomina</button><button type="button" class="btn sm ghost bad" id="lDel">Elimina</button></div>
+      <details class="imp" id="impBox" open><summary>Aggiungi una proxy trovata online</summary>
+        <p class="mute small" style="margin:8px 0">Cerca la carta su uno di questi siti, fai clic destro sull'immagine e scegli «Copia indirizzo immagine», poi incollalo qui sotto. In alternativa puoi caricare il file o incollare direttamente l'immagine con Ctrl+V.</p>
+        <div class="row" style="margin-bottom:10px">
+          <a class="btn sm" href="https://mtg.design" target="_blank" rel="noopener">MTG.Design ↗</a>
+          <a class="btn sm" href="https://www.mtgnexus.com/customcards/browse-cards/" target="_blank" rel="noopener">MTG:Nexus custom ↗</a>
+          <a class="btn sm" href="https://planesculptors.net" target="_blank" rel="noopener">PlaneSculptors ↗</a>
+          <a class="btn sm" href="https://tappedout.net/custom-cards/" target="_blank" rel="noopener">TappedOut custom ↗</a>
+          <a class="btn sm ghost" href="https://scryfall.com" target="_blank" rel="noopener">Scryfall ↗</a>
+        </div>
+        <form id="impForm" class="ctl" style="gap:8px" autocomplete="off">
+          <div class="row"><input class="in grow" id="impUrl" placeholder="https://… indirizzo dell'immagine della carta" aria-label="Indirizzo dell'immagine"><label class="btn sm">oppure carica file<input type="file" id="impFile" accept="image/*" hidden></label></div>
+          <div class="row"><input class="in grow" id="impName" placeholder="Nome della carta (facoltativo)" aria-label="Nome della carta"><input class="in sm" type="number" id="impQty" min="1" max="99" value="1" aria-label="Quantità"><button class="btn pri sm">Aggiungi alla lista</button></div>
+          <div id="impPrev" class="row" style="align-items:flex-start"></div>
+        </form>
+      </details>
       <p id="lSum" class="mute small"></p>
       <div id="lEntries"></div>
       <div class="row" style="margin-top:12px"><button type="button" class="btn sm ghost bad" id="lClear">Svuota lista</button><span class="grow"></span><a class="btn sm pri" href="#stampa">Vai alla stampa →</a></div>
@@ -925,7 +944,7 @@ const wrap=$('#cvWrap');
 ['dragenter','dragover'].forEach(t=>wrap.addEventListener(t,e=>{e.preventDefault();wrap.classList.add('drag');}));
 ['dragleave','drop'].forEach(t=>wrap.addEventListener(t,()=>wrap.classList.remove('drag')));
 wrap.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)return setArtFile(f);const u=e.dataTransfer.getData('text/uri-list')||e.dataTransfer.getData('text/plain');if(u&&/^https?:/.test(u))setArtUrl(u);});
-document.addEventListener('paste',e=>{if(view!=='editor')return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();setArtFile(it.getAsFile());}});
+document.addEventListener('paste',e=>{if(view==='collezione'&&!e.target.closest('input,textarea')){const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();$('#impBox').open=true;impFromFile(it.getAsFile());}return;}if(view!=='editor')return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();setArtFile(it.getAsFile());}});
 
 /* salvataggio */
 function renderToCanvas(c){const o=document.createElement('canvas');o.width=CW;o.height=CH;renderCard(o.getContext('2d'),c,false);return o;}
@@ -1050,14 +1069,26 @@ async function saveList(l){l.updated=Date.now();await store.put('lists',l);}
 async function ensureList(){if(!S.lists.length){const l={id:uid(),name:'Da stampare',entries:[],created:Date.now()};S.lists.push(l);await saveList(l);}if(!S.lists.some(l=>l.id===S.cur))S.cur=S.lists[0].id;}
 function fillListSelects(root=document){$$('.listSel',root).forEach(s=>{s.innerHTML=S.lists.map(l=>`<option value="${l.id}">${esc(l.name)} (${l.entries.reduce((a,e)=>a+e.qty,0)})</option>`).join('');s.value=S.cur;});}
 document.addEventListener('change',e=>{if(e.target.classList.contains('listSel')){S.cur=e.target.value;store.put('kv',{id:'cur',v:S.cur}).catch(()=>{});refreshLists();}});
-async function addToList(lid,entry,qty=1,quiet){const l=S.lists.find(x=>x.id===lid)||curList();const key=entry.kind==='sf'?'sf:'+entry.sfId:'c:'+entry.cardId;
+async function addToList(lid,entry,qty=1,quiet){const l=S.lists.find(x=>x.id===lid)||curList();const key=entry.kind==='sf'?'sf:'+entry.sfId:entry.kind==='img'?'img:'+entry.imgId:'c:'+entry.cardId;
   const ex=l.entries.find(e=>e.key===key);if(ex){ex.qty+=qty;if(entry.name)ex.name=entry.name;}else l.entries.push({...entry,key,uid:uid(),qty});
   await saveList(l);if(!quiet){refreshLists();toast(`${entry.name} → «${l.name}»`,'ok');}}
+/* proxy da immagine (link o file) */
+let impSrc='';
+function impShow(src,note){impSrc=src;$('#impPrev').innerHTML=src?`<img src="${esc(src)}" alt="Anteprima"><p class="mute small" style="max-width:340px;margin:0">${esc(note||'')}</p>`:'';}
+async function impFromFile(f){if(!f||!/^image\//.test(f.type))return toast('Il file non è un\'immagine','bad');impShow(await readFile(f),'Immagine caricata dal tuo computer: si stampa anche in PDF.');if(!$('#impName').value)$('#impName').value=f.name.replace(/\.[^.]+$/,'');}
+$('#impFile').onchange=e=>{impFromFile(e.target.files[0]);e.target.value='';};
+let impT=0;$('#impUrl').addEventListener('input',e=>{clearTimeout(impT);const u=e.target.value.trim();if(!/^https?:\/\//i.test(u)){impShow('');return;}
+  impT=setTimeout(async()=>{try{impShow(await urlToData(u),'Immagine copiata: si stampa anche in PDF.');}
+    catch(err){impShow(u,'Il sito non permette di copiare l\'immagine: la uso dal link. «Stampa» funziona; per il PDF scaricala e caricala come file.');}},350);});
+$('#impForm').onsubmit=async e=>{e.preventDefault();if(!impSrc)return toast('Incolla l\'indirizzo di un\'immagine o carica un file','bad');
+  const name=$('#impName').value.trim()||'Proxy importata',qty=Math.max(1,parseInt($('#impQty').value)||1);
+  const id=uid();await addToList($('#colList').value,{kind:'img',imgId:id,name,faces:[{name,png:impSrc,normal:impSrc}]},qty);
+  $('#impUrl').value='';$('#impName').value='';$('#impQty').value=1;impShow('');};
 function entryThumb(e){if(e.kind==='custom')return S.cards.find(c=>c.id===e.cardId)?.render||'';return e.faces?.[0]?.normal||'';}
 function refreshLists(){fillListSelects();const l=curList();if(!l)return;const n=l.entries.reduce((a,e)=>a+e.qty,0);
   $('#lSum').textContent=n?`${n} carte, ${l.entries.length} diverse.`:'';
   $('#lEntries').innerHTML=l.entries.length?l.entries.map((e,i)=>{const miss=e.kind==='custom'&&!S.cards.some(c=>c.id===e.cardId);
-    return `<div class="ent" data-u="${e.uid}"><img src="${esc(entryThumb(e))}" alt=""><div><div class="nm">${esc(e.name)}</div><div class="meta">${e.kind==='sf'?`Scryfall · ${esc(String(e.set||'').toUpperCase())} ${esc(e.num||'')} ${esc(e.lang||'')}${(e.faces||[]).length>1?' · bifronte':''}`:miss?'<span style="color:var(--bad)">Carta personale eliminata</span>':'Carta personale'}</div></div>
+    return `<div class="ent" data-u="${e.uid}"><img src="${esc(entryThumb(e))}" alt=""><div><div class="nm">${esc(e.name)}</div><div class="meta">${e.kind==='sf'?`Scryfall · ${esc(String(e.set||'').toUpperCase())} ${esc(e.num||'')} ${esc(e.lang||'')}${(e.faces||[]).length>1?' · bifronte':''}`:e.kind==='img'?'Immagine importata':miss?'<span style="color:var(--bad)">Carta personale eliminata</span>':'Carta personale'}</div></div>
     <div class="q"><button type="button" class="ib" data-d="-1" aria-label="Meno">−</button><b>${e.qty}</b><button type="button" class="ib" data-d="1" aria-label="Più">+</button><button type="button" class="ib" data-m="-1" ${i?'':'disabled'} aria-label="Su">↑</button><button type="button" class="ib" data-m="1" ${i<l.entries.length-1?'':'disabled'} aria-label="Giù">↓</button><button type="button" class="ib" data-x aria-label="Rimuovi">×</button></div></div>`;}).join('')
     :'<div class="empty">La lista è vuota. Aggiungi carte dal database Scryfall o dalle tue carte.</div>';
   if(view==='stampa')renderPrint();}
@@ -1121,7 +1152,7 @@ $('#prPdf').onclick=async()=>{const {out}=printSlots();if(!out.length)return toa
     const doc=new jsPDF({unit:'mm',format:[G.pw,G.ph],orientation:G.pw>G.ph?'landscape':'portrait',compress:true});const cache=new Map();const pages=Math.ceil(out.length/G.per);
     for(let p=0;p<pages;p++){if(p)doc.addPage([G.pw,G.ph],G.pw>G.ph?'landscape':'portrait');const n=Math.min(G.per,out.length-p*G.per);
       if(S.print.black){const rows=Math.ceil(n/G.cols),cols=rows>1?G.cols:n;doc.setFillColor(0,0,0);doc.rect(G.ox-1,G.oy-1,cols*G.cw+(cols-1)*G.g+2,rows*G.ch+(rows-1)*G.g+2,'F');}
-      for(let i=0;i<n;i++){t.textContent=`Genero il PDF… ${p*G.per+i+1}/${out.length}`;const d=await toJpeg(out[p*G.per+i],cache);const c=i%G.cols,r=Math.floor(i/G.cols);doc.addImage(d,'JPEG',G.ox+c*(G.cw+G.g),G.oy+r*(G.ch+G.g),G.cw,G.ch,undefined,'FAST');}
+      for(let i=0;i<n;i++){t.textContent=`Genero il PDF… ${p*G.per+i+1}/${out.length}`;let d;try{d=await toJpeg(out[p*G.per+i],cache);}catch(err){throw new Error(`immagine n. ${p*G.per+i+1} non scaricabile dal suo sito`);}const c=i%G.cols,r=Math.floor(i/G.cols);doc.addImage(d,'JPEG',G.ox+c*(G.cw+G.g),G.oy+r*(G.ch+G.g),G.cw,G.ch,undefined,'FAST');}
       if(S.print.marks){doc.setDrawColor(0);doc.setLineWidth(.2);const L=Math.min(5,G.oy-1.5),Lx=Math.min(5,G.ox-1.5);
         for(let c=0;c<G.cols;c++)for(const x of [G.ox+c*(G.cw+G.g),G.ox+c*(G.cw+G.g)+G.cw]){if(L>.5){doc.line(x,G.oy-1.5-L,x,G.oy-1.5);doc.line(x,G.oy+G.gh+1.5,x,G.oy+G.gh+1.5+L);}}
         for(let r=0;r<G.rows;r++)for(const y of [G.oy+r*(G.ch+G.g),G.oy+r*(G.ch+G.g)+G.ch]){if(Lx>.5){doc.line(G.ox-1.5-Lx,y,G.ox-1.5,y);doc.line(G.ox+G.gw+1.5,y,G.ox+G.gw+1.5+Lx,y);}}}}
