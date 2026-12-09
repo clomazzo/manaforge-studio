@@ -244,3 +244,24 @@ test.describe('app installabile', () => {
     await context.setOffline(false);
   });
 });
+
+test('stampa: calibrazione e retro progettato', async ({page}) => {
+  const errs = trackErrors(page);
+  await go(page, 'stampa');
+  await page.check('[data-p=duplex]');
+  await page.evaluate(() => document.querySelectorAll('#prForm details').forEach(d => d.open = true));
+  await page.evaluate(() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; });
+  await page.click('#calPrint');
+  expect(await page.locator('#printRoot .sheet').count()).toBe(2);
+  await page.fill('#calLen', '98'); await page.fill('#calDx', '1.5'); await page.fill('#calDy', '-0.5');
+  await page.click('#calApply');
+  await expect(page.locator('[data-p=scale]')).toHaveValue('102');
+  await expect(page.locator('[data-p=bx]')).toHaveValue('1.5');
+  await expect(page.locator('[data-p=by]')).toHaveValue('0.5');
+  await page.click('#backMake');
+  await page.fill('.mdl [data-o=title]', 'Il mio retro');
+  await page.click('.mdl [data-use]');
+  await expect(page.locator('#backPrev img')).toHaveCount(1);
+  await expect(page.locator('[data-p=backMode]')).toHaveValue('common');
+  expect(errs).toEqual([]);
+});

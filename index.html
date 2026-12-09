@@ -320,11 +320,19 @@
       <div class="ctl imp" data-dx style="gap:8px;margin:0">
         <label class="f"><span>Come gira la stampante il foglio</span><select class="in" data-p="flip" style="width:100%"><option value="long">Sul lato lungo (normale)</option><option value="short">Sul lato corto</option></select></label>
         <label class="f"><span>Retro delle carte con una sola faccia</span><select class="in" data-p="backMode" style="width:100%"><option value="none">Nessuno (pagina bianca)</option><option value="common">Immagine di retro comune</option></select></label>
-        <div class="row" style="align-items:flex-start"><div id="backPrev" class="bkprev"></div><div class="ctl" style="gap:6px"><label class="btn sm">Carica il retro<input type="file" id="backFile" accept="image/*" hidden></label><button type="button" class="btn sm ghost" id="backClear">Rimuovi</button></div></div>
+        <div class="row" style="align-items:flex-start"><div id="backPrev" class="bkprev"></div><div class="ctl" style="gap:6px"><label class="btn sm">Carica il retro<input type="file" id="backFile" accept="image/*" hidden></label><button type="button" class="btn sm" id="backMake">Crea un retro…</button><button type="button" class="btn sm ghost" id="backClear">Rimuovi</button></div></div>
         <div class="two"><label class="f"><span>Correzione retro X mm</span><input class="in" type="number" step="0.1" data-p="bx"></label><label class="f"><span>Correzione retro Y mm</span><input class="in" type="number" step="0.1" data-p="by"></label></div>
         <p class="mute small" style="margin:0">I retri delle bifronti finiscono dietro il loro fronte. Se dopo la prima prova i retri sono spostati, misura di quanto e correggi qui.</p>
       </div>
       <div class="row"><button type="button" class="btn pri" id="prGo">Stampa</button><button type="button" class="btn" id="prPdf">Esporta PDF</button></div>
+      <details class="imp" id="calBox"><summary>Calibra la stampante</summary>
+        <div class="ctl" style="gap:8px;margin-top:8px">
+          <p class="mute small" style="margin:0">1. Stampa il foglio di prova al 100% (con il fronte/retro attivo, se lo usi). 2. Misura il righello di 100 mm e, in controluce, lo spostamento del rettangolo del retro. 3. Inserisci i valori e premi «Applica».</p>
+          <button type="button" class="btn sm" id="calPrint">Stampa il foglio di prova</button>
+          <label class="f"><span>Il righello di 100 mm misura (mm)</span><input class="in" type="number" step="0.1" id="calLen" placeholder="es. 98.6"></label>
+          <div class="two" data-dx><label class="f"><span>Retro spostato a destra di (mm)</span><input class="in" type="number" step="0.1" id="calDx" placeholder="0"></label><label class="f"><span>Retro spostato in basso di (mm)</span><input class="in" type="number" step="0.1" id="calDy" placeholder="0"></label></div>
+          <button type="button" class="btn sm pri" id="calApply">Applica la correzione</button>
+        </div></details>
       <details class="imp"><summary>Esporta per tipografia (un file per carta)</summary>
         <div class="ctl" style="gap:8px;margin-top:8px">
           <label class="f"><span>Formato</span><select class="in" id="typoFmt" style="width:100%"><option value="mpc">MakePlayingCards · 822×1122 px con abbondanza</option><option value="b3_300">Abbondanza 3 mm · 300 dpi</option><option value="b3_600">Abbondanza 3 mm · 600 dpi</option><option value="nb_300">Senza abbondanza · 300 dpi</option></select></label>

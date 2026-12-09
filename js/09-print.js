@@ -80,3 +80,57 @@ $('#typoGo').onclick=async()=>{const l=curList();if(!l?.entries.length)return to
 async function toJpeg(src,cache,rot){const key=src+'|'+(rot||0);if(cache.has(key))return cache.get(key);const im=await loadImg(src);
   const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');
   x.fillStyle=S.print.black?'#000':'#fff';x.fillRect(0,0,c.width,c.height);if(rot){x.translate(c.width,c.height);x.rotate(Math.PI);}x.drawImage(im,0,0);const d=c.toDataURL('image/jpeg',.92);cache.set(key,d);return d;}
+/* ---- foglio di calibrazione ---- */
+function calSheets(){const P=S.print;let [pw,ph]=PAPERS[P.paper]||PAPERS.A4;if(P.land)[pw,ph]=[ph,pw];const cw=63,ch=88,cx=(pw-cw)/2,cy=(ph-ch)/2+12;
+  const ticks=(x0,y0,len,vert)=>{let t='';for(let i=0;i<=len;i++){const L=i%10===0?5:i%5===0?3.5:2;t+=vert?`<line x1="${x0}" y1="${y0+i}" x2="${x0+L}" y2="${y0+i}"/>`:`<line x1="${x0+i}" y1="${y0}" x2="${x0+i}" y2="${y0+L}"/>`;
+      if(i%10===0)t+=vert?`<text x="${x0+6.5}" y="${y0+i+1.2}">${i}</text>`:`<text x="${x0+i}" y="${y0+9}" text-anchor="middle">${i}</text>`;}return t;};
+  const cross=(x,y)=>`<line x1="${x-6}" y1="${y}" x2="${x+6}" y2="${y}"/><line x1="${x}" y1="${y-6}" x2="${x}" y2="${y+6}"/>`;
+  const svg=(body)=>`<div class="sheet" style="width:${pw}mm;height:${ph}mm"><svg xmlns="http://www.w3.org/2000/svg" width="${pw}mm" height="${ph}mm" viewBox="0 0 ${pw} ${ph}" style="position:absolute;inset:0"><g stroke="#000" stroke-width=".2" fill="none" font-family="Inter,Arial,sans-serif" font-size="3">${body}</g></svg></div>`;
+  const hx=(pw-100)/2;
+  const front=svg(`<g fill="#000" stroke="none"><text x="${pw/2}" y="14" text-anchor="middle" font-size="5" font-weight="700">ManaForge Studio · foglio di calibrazione (${P.paper})</text>
+      <text x="${pw/2}" y="20" text-anchor="middle" font-size="3">Stampa al 100% («Dimensioni effettive»). Misura il righello: deve essere lungo 100 mm.</text></g>
+    <g>${ticks(hx,26,100,false)}<line x1="${hx}" y1="26" x2="${hx+100}" y2="26" stroke-width=".35"/></g>
+    <g fill="#000" stroke="#000" stroke-width=".15">${ticks(12,cy-30,150,true).replace(/<line/g,'<line fill="none"')}</g>
+    <rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" stroke-width=".35"/>${[[cx,cy],[cx+cw,cy],[cx,cy+ch],[cx+cw,cy+ch]].map(([a,b])=>cross(a,b)).join('')}
+    <g fill="#000" stroke="none"><text x="${cx+cw/2}" y="${cy+ch/2}" text-anchor="middle" font-size="4">FRONTE · 63 × 88 mm</text></g>`);
+  if(!P.duplex)return [front];
+  let bx=cx,by=cy;if(P.flip==='short')by=ph-cy-ch;else bx=pw-cx-cw;bx+=(+P.bx||0);by+=(+P.by||0);
+  const back=svg(`<rect x="${bx}" y="${by}" width="${cw}" height="${ch}" stroke-width=".35" stroke-dasharray="2 1"/>${[[bx,by],[bx+cw,by],[bx,by+ch],[bx+cw,by+ch]].map(([a,b])=>cross(a,b)).join('')}
+    <g fill="#000" stroke="none"><text x="${bx+cw/2}" y="${by+ch/2}" text-anchor="middle" font-size="4">RETRO</text></g>`);
+  return [front,back];}
+$('#calPrint').onclick=()=>{const P=S.print;let [pw,ph]=PAPERS[P.paper]||PAPERS.A4;if(P.land)[pw,ph]=[ph,pw];$('#printRoot').innerHTML=calSheets().join('');$('#pageStyle').textContent=`@page{size:${pw}mm ${ph}mm;margin:0}`;window.print();};
+$('#calApply').onclick=()=>{const P=S.print,len=parseFloat($('#calLen').value),dx=parseFloat($('#calDx').value)||0,dy=parseFloat($('#calDy').value)||0;const msg=[];
+  if(len>50&&len<150){P.scale=Math.round(100*100/len*10)/10;msg.push(`scala ${P.scale}%`);}
+  if(P.duplex&&(dx||dy)){if(P.flip==='short'){P.bx=Math.round(((+P.bx||0)-dx)*10)/10;P.by=Math.round(((+P.by||0)+dy)*10)/10;}else{P.bx=Math.round(((+P.bx||0)+dx)*10)/10;P.by=Math.round(((+P.by||0)-dy)*10)/10;}msg.push(`retro X ${P.bx} mm, Y ${P.by} mm`);}
+  if(!msg.length)return toast('Inserisci almeno la misura del righello','bad');
+  store.put('kv',{id:'print',v:P}).catch(()=>{});$('#calLen').value=$('#calDx').value=$('#calDy').value='';renderPrint();toast('Correzione applicata: '+msg.join(' · '),'ok');};
+/* ---- progettazione del retro ---- */
+const BACKDEF={c1:'#1d2a44',c2:'#0b0f18',frame:'#d4a944',title:'ManaForge',sub:'proxy',pattern:'diamonds',logo:''};
+function drawBack(x,o){const W=CW,H=CH;const g=x.createRadialGradient(W/2,H/2,60,W/2,H/2,H*.75);g.addColorStop(0,o.c1);g.addColorStop(1,o.c2);x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.save();x.strokeStyle=o.frame;x.fillStyle=o.frame;x.globalAlpha=.16;
+  if(o.pattern==='diamonds')for(let y=0;y<H+60;y+=60)for(let xx=(y/60%2)*30;xx<W+60;xx+=60){x.beginPath();x.moveTo(xx,y-22);x.lineTo(xx+18,y);x.lineTo(xx,y+22);x.lineTo(xx-18,y);x.closePath();x.stroke();}
+  if(o.pattern==='circles')for(let r=40;r<H;r+=38){x.beginPath();x.arc(W/2,H/2,r,0,Math.PI*2);x.lineWidth=2;x.stroke();}
+  if(o.pattern==='stars'){const r=seeded(3);for(let i=0;i<260;i++){x.beginPath();x.arc(r()*W,r()*H,r()*2.2+.4,0,7);x.fill();}}
+  x.restore();
+  x.save();x.lineWidth=10;x.strokeStyle=o.frame;rrp(x,34,34,W-68,H-68,26);x.stroke();x.lineWidth=2.5;rrp(x,52,52,W-104,H-104,18);x.stroke();
+  x.beginPath();x.ellipse(W/2,H/2,250,330,0,0,Math.PI*2);x.lineWidth=6;x.stroke();x.fillStyle='rgba(0,0,0,.25)';x.fill();
+  const lg=o.logo&&getImg(o.logo);if(lg){const s=Math.min(360/lg.naturalWidth,360/lg.naturalHeight);x.drawImage(lg,W/2-lg.naturalWidth*s/2,H/2-lg.naturalHeight*s/2-40,lg.naturalWidth*s,lg.naturalHeight*s);}
+  x.fillStyle=o.frame;x.textAlign='center';if(o.title){const S2=fitLine(x,o.title,'Cinzel',700,92,420);x.font=F('Cinzel',700,S2);x.fillText(o.title,W/2,lg?H/2+200:H/2+S2*.3);}
+  if(o.sub){x.font=F('Cinzel',500,34);x.globalAlpha=.85;x.fillText(o.sub.toUpperCase(),W/2,lg?H/2+250:H/2+90);}
+  x.restore();}
+$('#backMake').onclick=()=>{const o={...BACKDEF,...(S.backDesign||{})};
+  const m=modal(`<h3>Crea un retro</h3><div class="det"><canvas width="750" height="1050" style="width:100%;border-radius:4.5%/3.3%;background:#000" data-cv></canvas><div class="ctl" style="gap:10px">
+    <div class="two"><label class="f"><span>Colore centro</span><input type="color" data-o="c1" value="${o.c1}"></label><label class="f"><span>Colore bordi</span><input type="color" data-o="c2" value="${o.c2}"></label></div>
+    <label class="f"><span>Colore cornice e testo</span><input type="color" data-o="frame" value="${o.frame}"></label>
+    <label class="f"><span>Titolo</span><input class="in" data-o="title" value="${esc(o.title)}"></label>
+    <label class="f"><span>Sottotitolo</span><input class="in" data-o="sub" value="${esc(o.sub)}"></label>
+    <label class="f"><span>Motivo</span><select class="in" data-o="pattern" style="width:100%"><option value="none">Nessuno</option><option value="diamonds">Rombi</option><option value="circles">Cerchi</option><option value="stars">Stelle</option></select></label>
+    <div class="row"><label class="btn sm">Logo o immagine centrale<input type="file" accept="image/*" data-logo hidden></label><button type="button" class="btn sm ghost" data-nologo>Togli</button></div>
+    <div class="row end"><button type="button" class="btn pri" data-use>Usa questo retro</button></div></div></div>`,{wide:true});
+  const cvb=$('[data-cv]',m.el),draw=()=>drawBack(cvb.getContext('2d'),o);$('[data-o=pattern]',m.el).value=o.pattern;
+  m.el.addEventListener('input',e=>{const k=e.target.dataset.o;if(k){o[k]=e.target.value;draw();}});
+  $('[data-logo]',m.el).onchange=async e=>{const f=e.target.files[0];if(f){o.logo=await readFile(f);getImg(o.logo);setTimeout(draw,150);}};
+  $('[data-nologo]',m.el).onclick=()=>{o.logo='';draw();};
+  $('[data-use]',m.el).onclick=async()=>{S.backDesign=o;S.backImg=cvb.toDataURL('image/jpeg',.93);await store.put('kv',{id:'backimg',v:S.backImg,design:o}).catch(()=>{});
+    S.print.backMode='common';store.put('kv',{id:'print',v:S.print}).catch(()=>{});m.close();renderPrint();toast('Retro pronto','ok');};
+  draw();document.fonts.load(F('Cinzel',700,40)).then(draw);};

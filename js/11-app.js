@@ -29,7 +29,7 @@ addEventListener('hashchange',route);
   $('#fileWarn').hidden=!isFile;
   route();fillFonts();fillForm();requestRender();
   await store.open();
-  try{for(const k of (await store.all('kv'))){if(k.id==='draft'&&k.card)C=mergeCard(k.card);if(k.id==='print')Object.assign(S.print,k.v);if(k.id==='prefs')Object.assign(S.prefs,k.v);if(k.id==='backimg')S.backImg=k.v||'';if(k.id==='cur')S.cur=k.v;
+  try{for(const k of (await store.all('kv'))){if(k.id==='draft'&&k.card)C=mergeCard(k.card);if(k.id==='print')Object.assign(S.print,k.v);if(k.id==='prefs')Object.assign(S.prefs,k.v);if(k.id==='backimg'){S.backImg=k.v||'';S.backDesign=k.design||null;}if(k.id==='cur')S.cur=k.v;
     if(k.id.startsWith('preset:'))PRESETS.set(k.id,k);
     if(k.id==='repos'&&Array.isArray(k.list)){S.repos=k.list;S.reposAt=k.at||0;}if(k.id==='tomb')S.tomb=k.v||{};if(k.id==='synch')SYNC.h=k.h;
     if(k.id.startsWith('font:')){try{const ff=new FontFace(k.name,k.buf);await ff.load();document.fonts.add(ff);S.fonts.push(k.name);}catch(e){}}}}catch(e){}
