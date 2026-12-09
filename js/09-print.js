@@ -36,8 +36,8 @@ function renderPrint(){fillListSelects();const P=S.print;$$('#prForm [data-p]').
   $$('#prForm [data-dx]').forEach(el=>el.hidden=!P.duplex);$$('#prForm [data-ndx]').forEach(el=>el.hidden=!!P.duplex);
   $('#backPrev').innerHTML=S.backImg?`<img src="${esc(S.backImg)}" alt="Retro comune">`:'<span class="mute small">Nessuna immagine di retro</span>';
   const {pages,G,count,missing}=buildPages(),fronts=pages.filter(p=>p.kind==='front').length;
-  $('#prSum').textContent=count?`${count} carte · ${G.cols}×${G.rows} per foglio · ${fronts} ${fronts===1?'foglio':'fogli'} ${P.paper}${P.duplex?' fronte/retro':''}${missing?` · ${missing} carte personali non più esistenti saltate`:''}`:'La lista selezionata è vuota.';
-  $('#prPrev').innerHTML=pages.slice(0,40).map(pg=>`<div>${sheetHTML(pg,G,false)}<div class="pgn">Foglio ${pg.no} di ${fronts}${P.duplex?(pg.kind==='front'?' · fronte':' · retro'):''}</div></div>`).join('')+(pages.length>40?`<p class="mute small">Anteprima limitata alle prime 40 pagine.</p>`:'');}
+  $('#prSum').textContent=count?T('{} carte · {}×{} per foglio · {} {} {}',count,G.cols,G.rows,fronts,T(fronts===1?'foglio':'fogli'),P.paper)+(P.duplex?T(' fronte/retro'):'')+(missing?T(' · {} carte personali non più esistenti saltate',missing):''):T('La lista selezionata è vuota.');
+  $('#prPrev').innerHTML=pages.slice(0,40).map(pg=>`<div>${sheetHTML(pg,G,false)}<div class="pgn">${T('Foglio {} di {}',pg.no,fronts)}${P.duplex?T(pg.kind==='front'?' · fronte':' · retro'):''}</div></div>`).join('')+(pages.length>40?`<p class="mute small">Anteprima limitata alle prime 40 pagine.</p>`:'');}
 $('#prForm').addEventListener('input',e=>{const k=e.target.dataset.p;if(!k)return;S.print[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;store.put('kv',{id:'print',v:S.print}).catch(()=>{});renderPrint();});
 $('#backFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;S.backImg=await readFile(f);await store.put('kv',{id:'backimg',v:S.backImg}).catch(()=>{});if(S.print.backMode!=='common'){S.print.backMode='common';store.put('kv',{id:'print',v:S.print}).catch(()=>{});}renderPrint();};
 $('#backClear').onclick=async()=>{S.backImg='';await store.del('kv','backimg').catch(()=>{});renderPrint();};
@@ -73,9 +73,9 @@ $('#typoGo').onclick=async()=>{const l=curList();if(!l?.entries.length)return to
   const jobs=[];l.entries.forEach(e=>{let fs=[];if(e.kind==='custom'){const r=S.cards.find(c=>c.id===e.cardId);if(!r)return;fs=[r.render];const bk=r.data?.backId&&S.cards.find(c=>c.id===r.data.backId)?.render;if(bk)fs.push(bk);}else fs=(e.faces||[]).map(f=>f.png||f.normal);
     fs.forEach((src,k)=>jobs.push({src,qty:e.qty,name:e.name+(k?' - retro':'')}));});
   for(const j of jobs){i++;t.textContent=`Preparo i file… ${i}/${jobs.length}`;const nm=`${String(i).padStart(3,'0')} ${String(j.qty).padStart(2,'0')}x ${fname(j.name)}.${ext}`;
-    try{files.push({name:nm,data:await bleedFile(j.src,sp,type)});rows.push(`${nm}\t${j.qty}`);}catch(e){fail++;rows.push(`${nm}\tNON SCARICABILE`);}}
+    try{files.push({name:nm,data:await bleedFile(j.src,sp,type)});rows.push(`${nm}\t${j.qty}`);}catch(e){fail++;rows.push(`${nm}\t${T('NON SCARICABILE')}`);}}
   if(S.backImg){try{files.push({name:`000 retro comune.${ext}`,data:await bleedFile(S.backImg,sp,type)});}catch(e){}}
-  files.push({name:'riepilogo.txt',data:new TextEncoder().encode(`Lista: ${l.name}\r\nFormato: ${sp.W}x${sp.H} px (carta ${sp.cw}x${sp.ch} px)\r\n\r\nFile\tQuantità\r\n${rows.join('\r\n')}\r\n`)});
+  files.push({name:'riepilogo.txt',data:new TextEncoder().encode(T(`Lista: ${l.name}\r\nFormato: ${sp.W}x${sp.H} px (carta ${sp.cw}x${sp.ch} px)\r\n\r\nFile\tQuantità\r\n${rows.join('\r\n')}\r\n`))});
   download(makeZip(files),fname(l.name)+' - tipografia.zip');t.remove();toast(fail?`Pacchetto pronto, ma ${fail} immagini non erano scaricabili (vedi riepilogo.txt)`:'Pacchetto per la tipografia pronto',fail?'bad':'ok');btn.disabled=false;};
 async function toJpeg(src,cache,rot){const key=src+'|'+(rot||0);if(cache.has(key))return cache.get(key);const im=await loadImg(src);
   const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');
@@ -100,8 +100,8 @@ function calSheets(){const P=S.print;let [pw,ph]=PAPERS[P.paper]||PAPERS.A4;if(P
   return [front,back];}
 $('#calPrint').onclick=()=>{const P=S.print;let [pw,ph]=PAPERS[P.paper]||PAPERS.A4;if(P.land)[pw,ph]=[ph,pw];$('#printRoot').innerHTML=calSheets().join('');$('#pageStyle').textContent=`@page{size:${pw}mm ${ph}mm;margin:0}`;window.print();};
 $('#calApply').onclick=()=>{const P=S.print,len=parseFloat($('#calLen').value),dx=parseFloat($('#calDx').value)||0,dy=parseFloat($('#calDy').value)||0;const msg=[];
-  if(len>50&&len<150){P.scale=Math.round(100*100/len*10)/10;msg.push(`scala ${P.scale}%`);}
-  if(P.duplex&&(dx||dy)){if(P.flip==='short'){P.bx=Math.round(((+P.bx||0)-dx)*10)/10;P.by=Math.round(((+P.by||0)+dy)*10)/10;}else{P.bx=Math.round(((+P.bx||0)+dx)*10)/10;P.by=Math.round(((+P.by||0)-dy)*10)/10;}msg.push(`retro X ${P.bx} mm, Y ${P.by} mm`);}
+  if(len>50&&len<150){P.scale=Math.round(100*100/len*10)/10;msg.push(T('scala {}%',P.scale));}
+  if(P.duplex&&(dx||dy)){if(P.flip==='short'){P.bx=Math.round(((+P.bx||0)-dx)*10)/10;P.by=Math.round(((+P.by||0)+dy)*10)/10;}else{P.bx=Math.round(((+P.bx||0)+dx)*10)/10;P.by=Math.round(((+P.by||0)-dy)*10)/10;}msg.push(T('retro X {} mm, Y {} mm',P.bx,P.by));}
   if(!msg.length)return toast('Inserisci almeno la misura del righello','bad');
   store.put('kv',{id:'print',v:P}).catch(()=>{});$('#calLen').value=$('#calDx').value=$('#calDy').value='';renderPrint();toast('Correzione applicata: '+msg.join(' · '),'ok');};
 /* ---- progettazione del retro ---- */

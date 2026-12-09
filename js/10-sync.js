@@ -11,7 +11,7 @@ function mergeArr(local,remote,tomb){const m=new Map(local.map(i=>[i.id,i])),cha
   const removed=[];for(const [id,ts] of Object.entries(tomb))if(m.has(id)&&(m.get(id).updated||0)<=ts){m.delete(id);removed.push(id);}
   return {arr:[...m.values()],changed,removed};}
 function syncStatus(msg){const st=$('#syncStatus');if(!st)return;
-  st.textContent=msg||(!fsOK?'Disponibile su Chrome ed Edge da computer; altrove usa il backup.':SYNC.on?`Collegata a «${SYNC.h.name}»${SYNC.last?` · ultima sincronizzazione alle ${new Date(SYNC.last).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`:''}`:SYNC.h?'In pausa: serve il tuo permesso per riprendere.':'Non attiva.');
+  st.textContent=msg||(!fsOK?'Disponibile su Chrome ed Edge da computer; altrove usa il backup.':SYNC.on?T('Collegata a «{}»',SYNC.h.name)+(SYNC.last?T(' · ultima sincronizzazione alle {}',new Date(SYNC.last).toLocaleTimeString(LANG==='en'?'en-GB':'it-IT',{hour:'2-digit',minute:'2-digit'})):''):SYNC.h?'In pausa: serve il tuo permesso per riprendere.':'Non attiva.');
   $('#syncLink').hidden=!fsOK||!!SYNC.h;$('#syncResume').hidden=!SYNC.h||SYNC.on;$('#syncNow').hidden=!SYNC.on;$('#syncOff').hidden=!SYNC.h;}
 async function syncNow(){if(!SYNC.h||!SYNC.on||SYNC.busy)return;SYNC.busy=true;
   try{const f=await SYNC.h.getFile();let rem=null;if(f.size){try{rem=JSON.parse(await f.text());}catch(e){throw new Error('il file non contiene dati di ManaForge Studio');}}
@@ -35,7 +35,7 @@ $('#syncLink').onclick=async()=>{try{const h=await window.showSaveFilePicker({su
 $('#syncResume').onclick=async()=>{try{if(await SYNC.h.requestPermission({mode:'readwrite'})==='granted'){SYNC.on=true;syncStatus();syncNow();}}catch(e){toast('Permesso non concesso','bad');}};
 $('#syncNow').onclick=()=>syncNow();
 $('#syncOff').onclick=async()=>{if(!(await confirmBox('Scollegare il file di sincronizzazione? I dati restano sia qui sia nel file.','Scollega')))return;SYNC.h=null;SYNC.on=false;await store.rawDel('kv','synch');syncStatus();};
-window.ManaForge={version:'1.0.0',syncWith:async h=>{SYNC.h=h;SYNC.on=true;await syncNow();return $('#syncStatus').textContent;}};
+window.ManaForge={version:'1.1.0',syncWith:async h=>{SYNC.h=h;SYNC.on=true;await syncNow();return $('#syncStatus').textContent;}};
 async function syncStart(){syncStatus();if(!SYNC.h)return;try{if(await SYNC.h.queryPermission({mode:'readwrite'})==='granted'){SYNC.on=true;syncStatus();syncNow();}}catch(e){}syncStatus();}
 setInterval(()=>{if(SYNC.on&&document.visibilityState==='visible')syncNow();},60000);
 addEventListener('focus',()=>{if(SYNC.on)syncNow();});

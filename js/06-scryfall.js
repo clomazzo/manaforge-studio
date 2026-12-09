@@ -1,7 +1,7 @@
 'use strict';
 /* ---------------- Scryfall ---------------- */
 const SF='https://api.scryfall.com';
-const LANGS=[['','Lingua: qualsiasi'],['it','Italiano'],['en','Inglese'],['fr','Francese'],['de','Tedesco'],['es','Spagnolo'],['pt','Portoghese'],['ja','Giapponese']],LANGN=Object.fromEntries(LANGS.map(([k,v])=>[k,v.toLowerCase()]));
+const LANGS=[['','Lingua: qualsiasi'],['it','Italiano'],['en','Inglese'],['fr','Francese'],['de','Tedesco'],['es','Spagnolo'],['pt','Portoghese'],['ja','Giapponese']].map(([k,v])=>[k,T(v)]),LANGN=Object.fromEntries(LANGS.map(([k,v])=>[k,LANG==='en'?v:v.toLowerCase()]));
 async function savePrefs(){await store.put('kv',{id:'prefs',v:S.prefs}).catch(()=>{});}
 async function localPrint(c,L){if(!L||c.lang===L||!c.oracle_id)return c;try{const r=await sfGet(`/cards/search?q=${encodeURIComponent(`oracleid:${c.oracle_id} lang:${L}`)}&unique=prints&order=released&dir=desc&include_multilingual=true`);return r.data?.[0]||c;}catch(e){return c;}}let sfChain=Promise.resolve();
 function sfGet(url,opt={}){const run=async()=>{const r=await fetch(url.startsWith('http')?url:SF+url,{...opt,headers:{Accept:'application/json',...(opt.headers||{})}});const j=await r.json().catch(()=>null);
@@ -24,7 +24,7 @@ async function sfSearch(more){
       if(!r)r=await sfGet(url(q));}
     const start=S.sf.length;S.sf.push(...r.data);S.sfNext=r.has_more?r.next_page:null;
     $('#sfGrid').insertAdjacentHTML('beforeend',sfTiles(r.data,start));
-    info.textContent=`${S.sfNote||''}${r.total_cards} risultati${S.sf.length<r.total_cards?` · mostrati ${S.sf.length}`:''}. Clicca una carta per dettagli, stampe alternative e modifica.`;
+    info.textContent=(S.sfNote||'')+T('{} risultati',r.total_cards)+(S.sf.length<r.total_cards?T(' · mostrati {}',S.sf.length):'')+T('. Clicca una carta per dettagli, stampe alternative e modifica.');
     $('#sfMore').hidden=!S.sfNext;}
   catch(e){info.textContent=sfErr(e);$('#sfMore').hidden=true;}}
 $('#sfLang').innerHTML=LANGS.map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
@@ -63,7 +63,7 @@ async function openPrints(c,parent){
   const draw=()=>{const f=nrm($('[data-f]',m.el).value),L=$('[data-l]',m.el).value,o=$('[data-o]',m.el).value;
     let list=all.map((p,i)=>({p,i})).filter(({p})=>(!L||p.lang===L)&&(!f||nrm(`${p.set_name} ${p.set} ${year(p)}`).includes(f)));
     list.sort((a,b)=>o==='set'?a.p.set_name.localeCompare(b.p.set_name):o==='old'?String(a.p.released_at).localeCompare(String(b.p.released_at)):String(b.p.released_at).localeCompare(String(a.p.released_at)));
-    $('[data-n]',m.el).textContent=`${list.length} stampe${list.length!==all.length?` su ${all.length} caricate`:''}${next?' (ce ne sono altre)':''}. Clicca un'immagine per sceglierla.`;
+    $('[data-n]',m.el).textContent=T('{} stampe',list.length)+(list.length!==all.length?T(' su {} caricate',all.length):'')+(next?T(' (ce ne sono altre)'):'')+T(". Clicca un'immagine per sceglierla.");
     g.innerHTML=list.map(({p,i})=>{const f=sfFaces(p);return `<figure class="pcard${p.id===c.id?' cur':''}${f.length>1?' dfc':''}"><button type="button" class="pimg" data-pick="${i}" aria-label="Scegli ${esc(p.set_name)}">${f.map(x=>`<img loading="lazy" src="${esc(x.normal)}" alt="">`).join('')}</button>
       <figcaption><b>${esc(p.set_name)}</b><span>${esc([p.set.toUpperCase(),'n. '+p.collector_number,p.lang,year(p),p.finishes?.includes('foil')&&!p.finishes.includes('nonfoil')?'solo foil':'',p.full_art?'full art':'',p.border_color==='borderless'?'borderless':''].filter(Boolean).join(' · '))}</span>
       <span class="row" style="gap:6px;margin-top:4px"><button type="button" class="btn sm pri" data-pick="${i}">Scegli</button><button type="button" class="btn sm" data-qa="${i}">+ Lista</button>${p.id===c.id?'<span class="mute small">attuale</span>':''}</span></figcaption></figure>`;}).join('')||'<div class="empty" style="grid-column:1/-1">Nessuna stampa con questi filtri.</div>';};

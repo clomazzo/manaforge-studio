@@ -80,7 +80,7 @@ $('#setFile').onchange=async e=>{const f=e.target.files[0];if(f){C.setSymbol=awa
 $('#setClear').onclick=()=>{C.setSymbol='';changed();};
 $('#wmFile').onchange=async e=>{const f=e.target.files[0];if(f){C.watermark=await readFile(f);changed();}e.target.value='';};
 $('#wmClear').onclick=()=>{C.watermark='';changed();};
-$('#fontFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const name=f.name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'Font personale';
+$('#fontFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const name=f.name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} _-]/gu,'').trim()||T('Font personale');
   try{const buf=await readFile(f,'buf');const ff=new FontFace(name,buf);await ff.load();document.fonts.add(ff);if(!S.fonts.includes(name))S.fonts.push(name);await store.put('kv',{id:'font:'+name,name,buf});fillFonts();toast(`Font «${name}» aggiunto`,'ok');}catch(err){toast('Font non valido','bad');}};
 $('#artQBtn').onclick=async()=>{const q=$('#artQ').value.trim();if(!q)return;const box=$('#artPick');box.innerHTML='<p class="mute small">Cerco…</p>';
   try{const r=await sfGet(`/cards/search?unique=art&include_extras=true&q=${encodeURIComponent(q)}`);const items=r.data.flatMap(c=>sfFaces(c).map(f=>({...f,artist:c.artist}))).filter(f=>f.art).slice(0,60);
@@ -130,8 +130,8 @@ $('#psBox').addEventListener('click',async e=>{const pr=activePreset(C);const b=
   if(b.hasAttribute('data-mkpos')){ensurePos(pr,C.layout);savePreset(pr);renderPos(pr);requestRender();}
   if(b.hasAttribute('data-ldel')){pr.layers.splice(+b.dataset.ldel,1);savePreset(pr);renderLayers(pr);requestRender();}
   if(b.hasAttribute('data-legdel')){C.overlay='';fillPresets();changed();}
-  if(b.hasAttribute('data-legconv')){const n=newPreset('Cornice importata');n.mode=C.overlayMode==='replace'?'replace':'over';n.layers.push({lid:uid(),name:'Cornice',src:C.overlay,when:'always'});C.overlay='';savePreset(n);fillPresets();changed();}});
-$('#posEdit').addEventListener('change',e=>{e.stopPropagation();posEdit=e.target.checked;if(posEdit&&!activePreset(C))newPreset('Le mie posizioni');
+  if(b.hasAttribute('data-legconv')){const n=newPreset(T('Cornice importata'));n.mode=C.overlayMode==='replace'?'replace':'over';n.layers.push({lid:uid(),name:'Cornice',src:C.overlay,when:'always'});C.overlay='';savePreset(n);fillPresets();changed();}});
+$('#posEdit').addEventListener('change',e=>{e.stopPropagation();posEdit=e.target.checked;if(posEdit&&!activePreset(C))newPreset(T('Le mie posizioni'));
   if(posEdit&&!posGrp(C.layout))toast('Questa impaginazione non usa le posizioni dei preset.');else if(posEdit){ensurePos(activePreset(C),C.layout);savePreset(activePreset(C));renderPos(activePreset(C));}cv.style.cursor=posEdit?'crosshair':'';requestRender();});
 $('#psPosReset').onclick=()=>{const pr=activePreset(C),grp=posGrp(C.layout);if(!grp)return;if(grp==='normal')pr.pos=basePos(C,'normal');else{pr.posBy=pr.posBy||{};pr.posBy[grp]=basePos(C,grp);}savePreset(pr);renderPos(pr);requestRender();};
 $('#psFonts').onclick=()=>{const pr=activePreset(C);pr.fonts={nameFont:C.nameFont,textFont:C.textFont,ov:{title:C.ov.title,ink:C.ov.ink,info:C.ov.info}};savePreset(pr);toast('Font e colori del testo memorizzati: verranno applicati quando scegli questo preset.','ok');};
@@ -146,7 +146,7 @@ function posMove(e){const p=toCv(e);if(!pdrag){const h=posHit(p);cv.style.cursor
 function drawPosOverlay(x){const pp=posOf(activePreset(C),C.layout);if(!pp)return;x.save();x.font='700 16px Inter, sans-serif';x.textBaseline='alphabetic';x.textAlign='left';
   POSK.forEach(([k,l],i)=>{const b=pp[k];if(!b)return;const col=`hsl(${(i*47+10)%360},95%,58%)`;x.strokeStyle='rgba(0,0,0,.6)';x.lineWidth=5;x.strokeRect(b.x,b.y,b.w,b.h);
     x.strokeStyle=col;x.lineWidth=2.5;x.setLineDash([10,6]);x.strokeRect(b.x,b.y,b.w,b.h);x.setLineDash([]);x.fillStyle=col;x.fillRect(b.x+b.w-14,b.y+b.h-14,14,14);
-    const tw=x.measureText(l).width,ly=b.y>=22?b.y-22:b.y;x.fillRect(b.x,ly,tw+10,22);x.fillStyle='#000';x.fillText(l,b.x+5,ly+16);});x.restore();}
+    l=T(l);const tw=x.measureText(l).width,ly=b.y>=22?b.y-22:b.y;x.fillRect(b.x,ly,tw+10,22);x.fillStyle='#000';x.fillText(l,b.x+5,ly+16);});x.restore();}
 
 /* drag/zoom dell'arte sull'anteprima */
 let drag=null;const toCv=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*CW/r.width,y:(e.clientY-r.top)*CH/r.height};};

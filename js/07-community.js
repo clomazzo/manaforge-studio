@@ -37,7 +37,7 @@ let CM=[];
 function cmSearch(){const q=nrm($('#cmQ').value),rid=$('#cmRepo').value;const terms=q.split(/\s+/).filter(Boolean);
   CM=[];for(const r of S.repos){if(rid&&r.id!==rid)continue;for(const c of r.cards){const hay=nrm(`${c.name} ${c.type} ${c.text}`);if(terms.every(t=>hay.includes(t)))CM.push({r,c});}}
   const shown=CM.slice(0,300);
-  $('#cmInfo').textContent=S.repos.length?`${CM.length} carte${CM.length>shown.length?`, mostrate le prime ${shown.length}`:''}. Clicca una carta per i dettagli.`:'Aggiungi un repository a destra per cercare tra le sue carte.';
+  $('#cmInfo').textContent=S.repos.length?T('{} carte',CM.length)+(CM.length>shown.length?T(', mostrate le prime {}',shown.length):'')+T('. Clicca una carta per i dettagli.'):'Aggiungi un repository a destra per cercare tra le sue carte.';
   $('#cmGrid').innerHTML=shown.map(({r,c},i)=>`<div class="tile" data-i="${i}" tabindex="0"><img loading="lazy" src="${esc(c.faces[0].img)}" alt="${esc(c.name)}"><div class="tact"><button type="button" class="btn sm pri" data-add="${i}">+ Lista</button></div><span>${esc(c.name)} · ${esc(r.name)}</span></div>`).join('');}
 const repoEntry=(r,c)=>({kind:'repo',repoId:r.id,cardId:c.id,name:c.name,set:r.name,tl:c.type,cmc:cmcOf(c.cost),ci:c.colors,faces:c.faces.map(f=>({name:f.name,png:f.img,normal:f.img}))});
 async function repoToCard(r,c){const d=DEF();Object.assign(d,{name:c.name,cost:c.cost,type:c.type,rules:c.text,flavor:c.flavor,pt:c.pt,loyalty:String(c.loyalty||''),colors:c.colors,layout:'none',artist:'',collector:'',setCode:'',legendary:/legendary|leggendari/i.test(c.type)});
@@ -82,9 +82,9 @@ $('#exGo').onclick=()=>{const ids=new Set($$('#exCards input:checked').map(i=>i.
     if(d.flavor)o.flavor_text=d.flavor;const pt=String(d.pt||'').split('/');if(d.layout!=='planeswalker'&&pt.length===2&&pt[0].trim()){o.power=pt[0].trim();o.toughness=pt[1].trim();}
     if(d.layout==='planeswalker'){o.loyalty=String(d.loyalty||'');o.oracle_text=(d.abilities||[]).map(a=>(a.cost?a.cost+': ':'')+String(a.text||'').replace(/~/g,r.name)).join('\n');}
     if(d.artist)o.artist=d.artist;return o;});
-  const name=$('#exName').value.trim()||'Carte custom da ManaForge Studio';
+  const name=$('#exName').value.trim()||T('Carte custom da ManaForge Studio');
   files.unshift({name:'repo.json',data:enc.encode(JSON.stringify({repo_name:name,generator:'ManaForge Studio',updated:new Date().toISOString(),data},null,1))});
-  files.push({name:'LEGGIMI.txt',data:enc.encode(`Repository di carte custom generato da ManaForge Studio.\r\n\r\nCarica repo.json e la cartella images/ all'indirizzo:\r\n${base||'(indirizzo non indicato: i link alle immagini sono relativi)'}\r\n\r\nIndirizzo da importare: ${base?base+'repo.json':'<indirizzo della cartella>/repo.json'}\r\n`)});
+  files.push({name:'LEGGIMI.txt',data:enc.encode(T(`Repository di carte custom generato da ManaForge Studio.\r\n\r\nCarica repo.json e la cartella images/ all'indirizzo:\r\n${base||'(indirizzo non indicato: i link alle immagini sono relativi)'}\r\n\r\nIndirizzo da importare: ${base?base+'repo.json':'<indirizzo della cartella>/repo.json'}\r\n`))});
   download(makeZip(files),fname(name)+'.zip');toast(`Pacchetto con ${cards.length} carte pronto. Indirizzo da condividere: ${base?base+'repo.json':'(cartella)/repo.json'}`,'ok');};
 
 /* pedine collegate alle carte di una lista */

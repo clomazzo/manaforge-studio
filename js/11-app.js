@@ -8,8 +8,9 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127
   const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)toast('È disponibile una nuova versione di ManaForge Studio.','ok',{label:'Ricarica',fn:()=>location.reload()});});}
-$('#infoBtn').onclick=async()=>{let st='';try{const e=await navigator.storage?.estimate?.();const p=await navigator.storage?.persisted?.();if(e)st=`Spazio usato: ${(e.usage/1048576).toFixed(1)} MB${p?' · archivio protetto dalla pulizia automatica del browser':''}`;}catch(e){}
-  modal(`<h3>ManaForge Studio 1.0</h3>
+$('#langBtn').textContent=LANG==='en'?'IT':'EN';$('#langBtn').title=LANG==='en'?'Passa all\'italiano':'Switch to English';$('#langBtn').onclick=()=>setLang(LANG==='en'?'it':'en');
+$('#infoBtn').onclick=async()=>{let st='';try{const e=await navigator.storage?.estimate?.();const p=await navigator.storage?.persisted?.();if(e)st=T('Spazio usato: {} MB',(e.usage/1048576).toFixed(1))+(p?T(' · archivio protetto dalla pulizia automatica del browser'):'');}catch(e){}
+  modal(`<h3>ManaForge Studio 1.1</h3>
     <p>Crea carte Magic personalizzate, cerca nel database di Scryfall e nei repository della community, organizza le liste e stampa i proxy.</p>
     <h3 style="font-size:15px;margin-top:14px">Scorciatoie</h3>
     <p class="small" style="margin:0">Ctrl+S salva la carta · Ctrl+Z / Ctrl+Y annulla e ripristina · Ctrl+V incolla un'immagine come illustrazione (nell'editor) o come proxy (nelle liste) · rotella del mouse sull'illustrazione per lo zoom.</p>

@@ -367,3 +367,25 @@ test('set: carte, numerazione e buste casuali', async ({page}) => {
   for (let b = 0; b < 3; b++) { const p = l.slice(b * 4, b * 4 + 4); expect(['rare', 'mythic']).toContain(p[0]); expect(p[1]).toBe('uncommon'); expect(p.slice(2)).toEqual(['common', 'common']); }
   expect(errs).toEqual([]);
 });
+
+test('interfaccia in inglese e ritorno all\'italiano', async ({page}) => {
+  const errs = trackErrors(page);
+  const IT = /\b(della|delle|carte|carta|nessun\w*|aggiungi|scegli|stampa|salva|elimina|lista|mazzo)\b|[àèìòù]/i;
+  await page.addInitScript(() => { if (!sessionStorage.getItem('done')) { localStorage.setItem('mfs-lang', 'en'); sessionStorage.setItem('done', '1'); } });
+  await go(page, 'editor');
+  await expect(page.locator('nav a[data-v=stampa]')).toHaveText('Print proxies');
+  await expect(page.locator('[data-k=name]')).toHaveValue('Forge Dragon');
+  await expect(page.locator('#eSave')).toHaveText('Save');
+  await page.click('#eSave'); await expect(page.locator('#edState')).toHaveText('Saved in the collection');
+  await page.click('nav a[data-v=scryfall]'); await page.click('#deckBtn');
+  const mt = await page.locator('.mdl').innerText(); expect(mt).toContain('Import a card list'); expect(mt).not.toMatch(IT);
+  await page.keyboard.press('Escape');
+  await page.click('nav a[data-v=set]'); await page.click('#stNew');
+  await expect(page.locator('.mdl h3')).toHaveText('Set name'); await expect(page.locator('.mdl input')).toHaveValue('My set');
+  await page.click('.mdl .btn.pri'); await page.click('#stAll'); await page.click('#stAdd');
+  await expect(page.locator('.toast').last()).toHaveText('1 cards added to the set');
+  const body = await page.locator('main, body').first().innerText(); expect(body).not.toMatch(IT);
+  await page.click('#langBtn'); await page.waitForSelector('html[data-ready="1"]');
+  await expect(page.locator('nav a[data-v=stampa]')).toHaveText('Stampa proxy');
+  expect(errs).toEqual([]);
+});

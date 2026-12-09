@@ -20,7 +20,7 @@
 </head>
 <body>
 <header>
-  <div class="logo">ManaForge Studio<small>carte Magic &amp; proxy · v1.0</small></div>
+  <div class="logo">ManaForge Studio<small>carte Magic &amp; proxy · v1.1</small></div>
   <nav>
     <a href="#editor" data-v="editor">Editor</a>
     <a href="#scryfall" data-v="scryfall">Database Scryfall</a>
@@ -29,7 +29,7 @@
     <a href="#set" data-v="set">Set e buste</a>
     <a href="#stampa" data-v="stampa">Stampa proxy</a>
   </nav>
-  <div class="row hdr-r"><button type="button" class="btn sm pri" id="installBtn" hidden>Installa l'app</button><button type="button" class="btn sm ghost" id="infoBtn" aria-label="Informazioni e aiuto">?</button></div>
+  <div class="row hdr-r"><button type="button" class="btn sm pri" id="installBtn" hidden>Installa l'app</button><button type="button" class="btn sm ghost" id="langBtn" data-noi18n title="Language / Lingua">EN</button><button type="button" class="btn sm ghost" id="infoBtn" aria-label="Informazioni e aiuto">?</button></div>
 </header>
 
 <!-- ================= EDITOR ================= -->
@@ -369,6 +369,7 @@
 <div id="printRoot"></div>
 <div id="toasts" aria-live="polite"></div>
 
+<script src="js/00-i18n.js" defer></script>
 <script src="js/01-util.js" defer></script>
 <script src="js/02-store.js" defer></script>
 <script src="js/03-model.js" defer></script>
