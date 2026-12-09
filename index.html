@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ManaForge Studio — carte e proxy Magic</title>
+<meta name="description" content="Crea carte Magic personalizzate, organizza le liste con il database di Scryfall e stampa i proxy.">
+<meta name="theme-color" content="#0d0f11">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ManaForge">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans+SC:wght@700;800&family=Cinzel:wght@500;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400;1,600&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;600;700&family=Marcellus+SC&family=Spectral+SC:wght@600;700&display=swap" rel="stylesheet">
@@ -19,6 +27,7 @@ header{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:22px
 .logo{font:700 22px/1 Cinzel,serif;letter-spacing:.05em;color:var(--acc2)}
 .logo small{font:500 11px Inter,sans-serif;color:var(--mute);letter-spacing:0;margin-left:8px}
 nav{display:flex;gap:4px;flex-wrap:wrap}
+.hdr-r{margin-left:auto}
 nav a{padding:8px 14px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:600}
 nav a:hover{color:var(--ink);background:var(--panel)}
 nav a.on{color:#1a1408;background:var(--acc)}
@@ -61,7 +70,7 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
 </head>
 <body>
 <header>
-  <div class="logo">ManaForge Studio<small>carte Magic &amp; proxy · versione 3</small></div>
+  <div class="logo">ManaForge Studio<small>carte Magic &amp; proxy · v1.0</small></div>
   <nav>
     <a href="#editor" data-v="editor">Editor</a>
     <a href="#scryfall" data-v="scryfall">Database Scryfall</a>
@@ -69,6 +78,7 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
     <a href="#collezione" data-v="collezione">Collezione e liste</a>
     <a href="#stampa" data-v="stampa">Stampa proxy</a>
   </nav>
+  <div class="row hdr-r"><button type="button" class="btn sm pri" id="installBtn" hidden>Installa l'app</button><button type="button" class="btn sm ghost" id="infoBtn" aria-label="Informazioni e aiuto">?</button></div>
 </header>
 
 <!-- ================= EDITOR ================= -->
@@ -431,7 +441,11 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
       <div class="row" style="margin-top:12px"><button type="button" class="btn sm ghost bad" id="lClear">Svuota lista</button><span class="grow"></span><a class="btn sm pri" href="#stampa">Vai alla stampa →</a></div>
     </div>
   </div>
-  <div class="row" style="margin-top:18px"><span class="mute small">Backup di carte e liste:</span><button type="button" class="btn sm" id="bkExp">Esporta backup (.json)</button><label class="btn sm">Importa backup<input type="file" id="bkImp" accept=".json,application/json" hidden></label></div>
+  <div class="panel" style="margin-top:18px;display:grid;gap:10px">
+    <div class="row"><b>Backup</b><span class="mute small">carte, liste, preset e repository in un file</span><span class="grow"></span><button type="button" class="btn sm" id="bkExp">Esporta backup (.json)</button><label class="btn sm">Importa backup<input type="file" id="bkImp" accept=".json,application/json" hidden></label></div>
+    <div class="row"><b>Sincronizzazione</b><span class="mute small" id="syncStatus"></span><span class="grow"></span><button type="button" class="btn sm" id="syncLink">Collega un file di sincronizzazione…</button><button type="button" class="btn sm pri" id="syncResume" hidden>Riprendi la sincronizzazione</button><button type="button" class="btn sm" id="syncNow" hidden>Sincronizza ora</button><button type="button" class="btn sm ghost bad" id="syncOff" hidden>Scollega</button></div>
+    <p class="mute small" style="margin:0">Scegli un file in una cartella sincronizzata (OneDrive, Dropbox, Google Drive per desktop o una cartella condivisa del NAS): l'app ci salva tutto a ogni modifica e unisce i cambiamenti fatti dagli altri dispositivi collegati allo stesso file.</p>
+  </div>
 </section>
 
 <!-- ================= STAMPA ================= -->
@@ -510,7 +524,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const fname=s=>(String(s||'').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'carta');
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-function toast(m,k=''){const t=document.createElement('div');t.className='toast '+k;t.textContent=m;$('#toasts').append(t);setTimeout(()=>t.remove(),k==='bad'?7000:3500);return t;}
+function toast(m,k='',act){const t=document.createElement('div');t.className='toast '+k;t.textContent=m;if(act){const b=document.createElement('button');b.type='button';b.className='btn sm';b.style.marginLeft='10px';b.textContent=act.label;b.onclick=()=>{t.remove();act.fn();};t.append(b);}$('#toasts').append(t);setTimeout(()=>t.remove(),act?15000:k==='bad'?7000:3500);return t;}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);}
 function readFile(f,as='data'){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);as==='buf'?r.readAsArrayBuffer(f):as==='text'?r.readAsText(f):r.readAsDataURL(f);});}
 async function urlToData(url){const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);const b=await r.blob();if(!/^image\//.test(b.type))throw new Error('non è un\'immagine');return readFile(b);}
@@ -537,8 +551,10 @@ const store={db:null,mem:{cards:new Map(),lists:new Map(),kv:new Map()},
   req(s,mode,fn){return new Promise((res,rej)=>{const r=fn(this.db.transaction(s,mode).objectStore(s));r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});},
   async all(s){if(!this.db)return [...this.mem[s].values()];return this.req(s,'readonly',o=>o.getAll());},
   async get(s,id){if(!this.db)return this.mem[s].get(id);return this.req(s,'readonly',o=>o.get(id));},
-  async put(s,v){if(!this.db){this.mem[s].set(v.id,v);return;}try{await this.req(s,'readwrite',o=>o.put(v));}catch(e){toast('Salvataggio non riuscito: '+e.message,'bad');throw e;}},
-  async del(s,id){if(!this.db){this.mem[s].delete(id);return;}return this.req(s,'readwrite',o=>o.delete(id));}
+  async raw(s,v){if(!this.db){this.mem[s].set(v.id,v);return;}await this.req(s,'readwrite',o=>o.put(v));},
+  async rawDel(s,id){if(!this.db){this.mem[s].delete(id);return;}await this.req(s,'readwrite',o=>o.delete(id));},
+  async put(s,v){try{await this.raw(s,v);}catch(e){toast('Salvataggio non riuscito: '+e.message,'bad');throw e;}if(typeof syncTouch==='function')syncTouch(s,v.id,false);},
+  async del(s,id){await this.rawDel(s,id);if(typeof syncTouch==='function')syncTouch(s,id,true);}
 };
 
 /* ---------------- modello carta ---------------- */
@@ -1041,7 +1057,7 @@ $('#artQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault()
 let posEdit=false,pdrag=null;
 const WHEN=[['always','Sempre'],['legendary','Solo leggendarie'],['nonlegendary','Solo non leggendarie'],['pt','Solo con F/C'],['nopt','Solo senza F/C'],
   ['frame:W','Cornice bianca'],['frame:U','Cornice blu'],['frame:B','Cornice nera'],['frame:R','Cornice rossa'],['frame:G','Cornice verde'],['frame:M','Cornice multicolore'],['frame:A','Cornice artefatto'],['frame:V','Cornice veicolo'],['frame:C','Cornice incolore'],['frame:L','Cornice terra']];
-const psTimers={};function savePreset(pr){clearTimeout(psTimers[pr.id]);psTimers[pr.id]=setTimeout(()=>store.put('kv',pr).catch(()=>{}),400);}
+const psTimers={};function savePreset(pr){pr.updated=Date.now();clearTimeout(psTimers[pr.id]);psTimers[pr.id]=setTimeout(()=>store.put('kv',pr).catch(()=>{}),400);}
 function guessWhen(n){n=n.toLowerCase();if(/legend|crown|corona/.test(n))return 'legendary';if(/(^|[^a-z])pt([^a-z]|$)|power|forza/.test(n))return 'pt';
   const m=n.match(/(^|[^a-z])(w|u|b|r|g|m|a|c|l|v|white|blue|black|red|green|gold|multi|artifact|colorless|land|vehicle)([^a-z]|$)/);
   if(m){const k={white:'W',blue:'U',black:'B',red:'R',green:'G',gold:'M',multi:'M',artifact:'A',colorless:'C',land:'L',vehicle:'V'}[m[2]]||m[2].toUpperCase();return 'frame:'+k;}return 'always';}
@@ -1259,7 +1275,7 @@ function normRepo(json,url){
       cost:fixSyms(c.mana_cost||f0.mana_cost||''),pt:(c.power??f0.power)!=null?`${c.power??f0.power}/${c.toughness??f0.toughness}`:'',loyalty:c.loyalty??f0.loyalty??'',
       flavor:String(c.flavor_text||f0.flavor_text||''),colors:(c.colors||f0.colors||[]).filter(k=>'WUBRG'.includes(k)),faces};}).filter(c=>c.faces.length);
   return {name:String(name),cards};}
-async function saveRepos(){await store.put('kv',{id:'repos',list:S.repos}).catch(()=>{});}
+async function saveRepos(){S.reposAt=Date.now();await store.put('kv',{id:'repos',list:S.repos,at:S.reposAt}).catch(()=>{});}
 async function loadRepo(url,existing){
   let r;try{r=await fetch(url,{cache:'no-cache'});}catch(e){throw new Error('il server non permette di leggerlo dal browser (CORS) o non è raggiungibile');}
   if(!r.ok)throw new Error('il server risponde '+r.status);
@@ -1401,11 +1417,12 @@ $('#myGrid').addEventListener('click',async e=>{const b=e.target.closest('[data-
   if(a==='edit'){if(dirty&&C.id!==rec.id&&!(await confirmBox('Scartare le modifiche nell\'editor?','Apri')))return;C=mergeCard(clone(rec.data));C.id=rec.id;dirty=false;fillForm();histReset();requestRender();saveDraft();go('editor');}
   if(a==='dup'){const n={...clone(rec),id:uid(),name:rec.name+' (copia)',updated:Date.now()};n.data.id=n.id;n.data.name=n.name;await store.put('cards',n);S.cards.unshift(n);refreshMy();}
   if(a==='del'){if(!(await confirmBox(`Eliminare «${rec.name}» dalla collezione?`)))return;await store.del('cards',rec.id);S.cards=S.cards.filter(c=>c!==rec);if(C.id===rec.id){C.id=null;updateState();}refreshMy();refreshLists();}});
-$('#bkExp').onclick=()=>download(new Blob([JSON.stringify({app:'forgia',v:1,date:new Date().toString(),cards:S.cards,lists:S.lists,presets:[...PRESETS.values()]})],{type:'application/json'}),'manaforge-studio-backup.json');
+$('#bkExp').onclick=()=>download(new Blob([JSON.stringify({app:'forgia',v:1,date:new Date().toString(),cards:S.cards,lists:S.lists,presets:[...PRESETS.values()],repos:S.repos})],{type:'application/json'}),'manaforge-studio-backup.json');
 $('#bkImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await readFile(f,'text'));if(j.app!=='forgia')throw 0;
   for(const c of j.cards||[]){await store.put('cards',c);const i=S.cards.findIndex(x=>x.id===c.id);if(i>=0)S.cards[i]=c;else S.cards.push(c);}
   for(const l of j.lists||[]){await store.put('lists',l);const i=S.lists.findIndex(x=>x.id===l.id);if(i>=0)S.lists[i]=l;else S.lists.push(l);}
   for(const p of j.presets||[]){await store.put('kv',p);PRESETS.set(p.id,p);}
+  if(Array.isArray(j.repos)){for(const r of j.repos)if(!S.repos.some(x=>x.url===r.url))S.repos.push(r);await saveRepos();}
   fillPresets();refreshMy();refreshLists();requestRender();toast(`Importate ${(j.cards||[]).length} carte, ${(j.lists||[]).length} liste e ${(j.presets||[]).length} preset`,'ok');}catch(err){toast('File di backup non valido','bad');}};
 
 /* ---------------- stampa ---------------- */
@@ -1490,6 +1507,67 @@ async function toJpeg(src,cache,rot){const key=src+'|'+(rot||0);if(cache.has(key
   const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');
   x.fillStyle=S.print.black?'#000':'#fff';x.fillRect(0,0,c.width,c.height);if(rot){x.translate(c.width,c.height);x.rotate(Math.PI);}x.drawImage(im,0,0);const d=c.toDataURL('image/jpeg',.92);cache.set(key,d);return d;}
 
+/* ---------------- sincronizzazione tramite file ---------------- */
+const SYNC={h:null,on:false,t:0,busy:false,last:0,err:''};
+S.tomb={};S.reposAt=0;
+const fsOK='showSaveFilePicker' in window;
+function syncTouch(s,id,deleted){if(s==='kv'&&!/^(preset:|repos$)/.test(id))return;if(!['cards','lists','kv'].includes(s))return;
+  if(deleted&&(s!=='kv'||id.startsWith('preset:'))){S.tomb[id]=Date.now();store.raw('kv',{id:'tomb',v:S.tomb}).catch(()=>{});}
+  if(SYNC.on){clearTimeout(SYNC.t);SYNC.t=setTimeout(syncNow,1500);}}
+function mergeArr(local,remote,tomb){const m=new Map(local.map(i=>[i.id,i])),changed=[];
+  for(const r of remote||[]){if(!r||!r.id||(tomb[r.id]||0)>=(r.updated||0))continue;const l=m.get(r.id);if(!l||(r.updated||0)>(l.updated||0)){m.set(r.id,r);changed.push(r);}}
+  const removed=[];for(const [id,ts] of Object.entries(tomb))if(m.has(id)&&(m.get(id).updated||0)<=ts){m.delete(id);removed.push(id);}
+  return {arr:[...m.values()],changed,removed};}
+function syncStatus(msg){const st=$('#syncStatus');if(!st)return;
+  st.textContent=msg||(!fsOK?'Disponibile su Chrome ed Edge da computer; altrove usa il backup.':SYNC.on?`Collegata a «${SYNC.h.name}»${SYNC.last?` · ultima sincronizzazione alle ${new Date(SYNC.last).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`:''}`:SYNC.h?'In pausa: serve il tuo permesso per riprendere.':'Non attiva.');
+  $('#syncLink').hidden=!fsOK||!!SYNC.h;$('#syncResume').hidden=!SYNC.h||SYNC.on;$('#syncNow').hidden=!SYNC.on;$('#syncOff').hidden=!SYNC.h;}
+async function syncNow(){if(!SYNC.h||!SYNC.on||SYNC.busy)return;SYNC.busy=true;
+  try{const f=await SYNC.h.getFile();let rem=null;if(f.size){try{rem=JSON.parse(await f.text());}catch(e){throw new Error('il file non contiene dati di ManaForge Studio');}}
+    let touched=false;
+    if(rem){if(rem.kind!=='sync'||rem.app!=='manaforge')throw new Error('il file non è un file di sincronizzazione di ManaForge Studio');
+      for(const [k,v] of Object.entries(rem.tomb||{}))S.tomb[k]=Math.max(S.tomb[k]||0,v);
+      const c=mergeArr(S.cards,rem.cards,S.tomb),l=mergeArr(S.lists,rem.lists,S.tomb),p=mergeArr([...PRESETS.values()],rem.presets,S.tomb);
+      S.cards=c.arr;S.lists=l.arr;PRESETS.clear();p.arr.forEach(x=>PRESETS.set(x.id,x));
+      for(const x of c.changed)await store.raw('cards',x);for(const x of l.changed)await store.raw('lists',x);for(const x of p.changed)await store.raw('kv',x);
+      for(const id of c.removed)await store.rawDel('cards',id);for(const id of l.removed)await store.rawDel('lists',id);for(const id of p.removed)await store.rawDel('kv',id);
+      if(rem.repos&&(rem.repos.at||0)>(S.reposAt||0)){S.repos=rem.repos.list||[];S.reposAt=rem.repos.at;await store.raw('kv',{id:'repos',list:S.repos,at:S.reposAt});touched=true;}
+      await store.raw('kv',{id:'tomb',v:S.tomb});
+      touched=touched||c.changed.length+l.changed.length+p.changed.length+c.removed.length+l.removed.length+p.removed.length>0;
+      if(touched){await ensureList();refreshMy();refreshLists();fillPresets();if(view==='community')renderRepos();}}
+    const w=await SYNC.h.createWritable();await w.write(JSON.stringify({app:'manaforge',kind:'sync',v:1,at:Date.now(),cards:S.cards,lists:S.lists,presets:[...PRESETS.values()],repos:{at:S.reposAt||0,list:S.repos},tomb:S.tomb}));await w.close();
+    SYNC.last=Date.now();syncStatus();if(touched)toast('Sincronizzazione: arrivate modifiche da un altro dispositivo','ok');}
+  catch(e){syncStatus('Errore di sincronizzazione: '+e.message);}
+  finally{SYNC.busy=false;}}
+$('#syncLink').onclick=async()=>{try{const h=await window.showSaveFilePicker({suggestedName:'manaforge-sync.json',types:[{description:'Sincronizzazione ManaForge',accept:{'application/json':['.json']}}]});
+  SYNC.h=h;SYNC.on=true;await store.raw('kv',{id:'synch',h});syncStatus();await syncNow();toast('Sincronizzazione attiva','ok');}catch(e){if(e.name!=='AbortError')toast('Non riesco a collegare il file: '+e.message,'bad');}};
+$('#syncResume').onclick=async()=>{try{if(await SYNC.h.requestPermission({mode:'readwrite'})==='granted'){SYNC.on=true;syncStatus();syncNow();}}catch(e){toast('Permesso non concesso','bad');}};
+$('#syncNow').onclick=()=>syncNow();
+$('#syncOff').onclick=async()=>{if(!(await confirmBox('Scollegare il file di sincronizzazione? I dati restano sia qui sia nel file.','Scollega')))return;SYNC.h=null;SYNC.on=false;await store.rawDel('kv','synch');syncStatus();};
+window.ManaForge={version:'1.0.0',syncWith:async h=>{SYNC.h=h;SYNC.on=true;await syncNow();return $('#syncStatus').textContent;}};
+async function syncStart(){syncStatus();if(!SYNC.h)return;try{if(await SYNC.h.queryPermission({mode:'readwrite'})==='granted'){SYNC.on=true;syncStatus();syncNow();}}catch(e){}syncStatus();}
+setInterval(()=>{if(SYNC.on&&document.visibilityState==='visible')syncNow();},60000);
+addEventListener('focus',()=>{if(SYNC.on)syncNow();});
+
+/* ---------------- app installabile, aggiornamenti, informazioni ---------------- */
+let installEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('#installBtn').hidden=false;});
+addEventListener('appinstalled',()=>{$('#installBtn').hidden=true;toast('App installata','ok');});
+$('#installBtn').onclick=async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null;$('#installBtn').hidden=true;};
+if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)toast('È disponibile una nuova versione di ManaForge Studio.','ok',{label:'Ricarica',fn:()=>location.reload()});});}
+$('#infoBtn').onclick=async()=>{let st='';try{const e=await navigator.storage?.estimate?.();const p=await navigator.storage?.persisted?.();if(e)st=`Spazio usato: ${(e.usage/1048576).toFixed(1)} MB${p?' · archivio protetto dalla pulizia automatica del browser':''}`;}catch(e){}
+  modal(`<h3>ManaForge Studio 1.0</h3>
+    <p>Crea carte Magic personalizzate, cerca nel database di Scryfall e nei repository della community, organizza le liste e stampa i proxy.</p>
+    <h3 style="font-size:15px;margin-top:14px">Scorciatoie</h3>
+    <p class="small" style="margin:0">Ctrl+S salva la carta · Ctrl+Z / Ctrl+Y annulla e ripristina · Ctrl+V incolla un'immagine come illustrazione (nell'editor) o come proxy (nelle liste) · rotella del mouse sull'illustrazione per lo zoom.</p>
+    <h3 style="font-size:15px;margin-top:14px">Installazione</h3>
+    <p class="small" style="margin:0">Su Chrome ed Edge usa «Installa l'app» in alto. Su iPhone e iPad: in Safari tocca Condividi, poi «Aggiungi alla schermata Home». L'app funziona anche offline; le immagini già viste restano in memoria.</p>
+    <h3 style="font-size:15px;margin-top:14px">Dati</h3>
+    <p class="small" style="margin:0">Tutto resta nel browser di questo dispositivo. ${esc(st)}</p>
+    <p class="mute small" style="margin-top:14px">Codice con licenza MIT · <a href="https://github.com/clomazzo/manaforge-studio" target="_blank" rel="noopener" style="color:var(--acc2)">github.com/clomazzo/manaforge-studio</a><br>Dati e immagini delle carte da Scryfall. Magic: The Gathering è un marchio di Wizards of the Coast; questa app non è affiliata né approvata da Wizards of the Coast. I proxy sono per uso personale.</p>`);};
+
 /* ---------------- navigazione e avvio ---------------- */
 let view='editor';
 function go(v){location.hash=v;}
@@ -1503,13 +1581,15 @@ addEventListener('hashchange',route);
   await store.open();
   try{for(const k of (await store.all('kv'))){if(k.id==='draft'&&k.card)C=mergeCard(k.card);if(k.id==='print')Object.assign(S.print,k.v);if(k.id==='prefs')Object.assign(S.prefs,k.v);if(k.id==='backimg')S.backImg=k.v||'';if(k.id==='cur')S.cur=k.v;
     if(k.id.startsWith('preset:'))PRESETS.set(k.id,k);
-    if(k.id==='repos'&&Array.isArray(k.list))S.repos=k.list;
+    if(k.id==='repos'&&Array.isArray(k.list)){S.repos=k.list;S.reposAt=k.at||0;}if(k.id==='tomb')S.tomb=k.v||{};if(k.id==='synch')SYNC.h=k.h;
     if(k.id.startsWith('font:')){try{const ff=new FontFace(k.name,k.buf);await ff.load();document.fonts.add(ff);S.fonts.push(k.name);}catch(e){}}}}catch(e){}
   S.cards=await store.all('cards').catch(()=>[]);S.lists=await store.all('lists').catch(()=>[]);S.lists.sort((a,b)=>(a.created||0)-(b.created||0));
   await ensureList();
   if(C.id){const r=S.cards.find(c=>c.id===C.id);dirty=!r||JSON.stringify(r.data)!==JSON.stringify(C);}
   fillFonts();fillForm();histReset();refreshMy();refreshLists();route();$('#sfLang').value=S.prefs.lang||'';
   document.fonts.ready.then(requestRender);document.fonts.addEventListener?.('loadingdone',requestRender);
+  syncStart();
+  try{if(S.cards.length&&navigator.storage?.persist&&!(await navigator.storage.persisted()))navigator.storage.persist();}catch(e){}
   document.documentElement.dataset.ready='1';
   [...new Set(['Cinzel','Crimson Pro',C.nameFont,C.textFont])].forEach(f=>{document.fonts.load(F(f,700,40));document.fonts.load(F(f,400,30,true));document.fonts.load(F(f,400,30));});
 })();

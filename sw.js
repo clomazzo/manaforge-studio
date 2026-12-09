@@ -1,0 +1,38 @@
+// ManaForge Studio — service worker: app disponibile offline e immagini di Scryfall in cache.
+const VERSION = 'mfs-1.0.0';
+const IMG = 'mfs-img', FONT = 'mfs-font', MAX_IMG = 2000;
+const SHELL = ['./', './index.html', './manifest.webmanifest', './vendor/jspdf.umd.min.js', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-32.png'];
+
+self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys()
+  .then(keys => Promise.all(keys.filter(k => k.startsWith('mfs-') && ![VERSION, IMG, FONT].includes(k)).map(k => caches.delete(k))))
+  .then(() => self.clients.claim())));
+
+async function trim(name, max) { const c = await caches.open(name), keys = await c.keys(); for (let i = 0; i < keys.length - max; i++) await c.delete(keys[i]); }
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const u = new URL(req.url);
+  // file dell'app: prima la rete (così gli aggiornamenti arrivano subito), poi la cache se offline
+  if (u.origin === location.origin) {
+    e.respondWith(fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return res; })
+      .catch(() => caches.match(req, {ignoreSearch: true}).then(hit => hit || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));
+    return;
+  }
+  // immagini e simboli di Scryfall: dalla cache se ci sono, sempre richiesti in modalità CORS
+  if (u.host === 'cards.scryfall.io' || u.host === 'svgs.scryfall.io') {
+    e.respondWith(caches.open(IMG).then(async c => {
+      const hit = await c.match(req.url); if (hit) return hit;
+      const res = await fetch(req.url, {mode: 'cors', credentials: 'omit'});
+      if (res.ok) { c.put(req.url, res.clone()); trim(IMG, MAX_IMG); }
+      return res;
+    }));
+    return;
+  }
+  // font di Google
+  if (u.host === 'fonts.googleapis.com' || u.host === 'fonts.gstatic.com') {
+    e.respondWith(caches.open(FONT).then(async c => { const hit = await c.match(req); if (hit) return hit; const res = await fetch(req); if (res.ok || res.type === 'opaque') c.put(req, res.clone()); return res; }));
+  }
+  // tutto il resto (API di Scryfall, repository della community) va direttamente in rete
+});

@@ -208,3 +208,39 @@ test('preset: posizioni separate per Planeswalker', async ({page}) => {
   await expect(page.locator('#psPos [data-pos="text.y"]')).toHaveValue('656');
   expect(errs).toEqual([]);
 });
+
+test('sincronizzazione: due dispositivi tramite lo stesso file', async ({browser}) => {
+  const fake = text => `(() => { window.__file = ${JSON.stringify(text)}; return {name: 'sync.json', getFile: async () => new Blob([window.__file]), createWritable: async () => ({write: async t => { window.__file = t; }, close: async () => {}}), queryPermission: async () => 'granted'}; })()`;
+  const dev = async () => { const ctx = await browser.newContext({serviceWorkers: 'block'}); const p = await ctx.newPage(); await mockNetwork(p); await p.goto('/index.html#editor'); await p.waitForSelector('html[data-ready="1"]'); return {ctx, p}; };
+  const A = await dev(), B = await dev();
+  await setField(A.p, '[data-k=name]', 'Carta condivisa'); await A.p.click('#eSave');
+  await A.p.evaluate(src => window.ManaForge.syncWith(eval(src)), fake(''));
+  let file = await A.p.evaluate(() => window.__file);
+  expect(JSON.parse(file).cards.map(c => c.name)).toContain('Carta condivisa');
+  await B.p.evaluate(src => window.ManaForge.syncWith(eval(src)), fake(file));
+  await B.p.click('nav a[data-v=collezione]');
+  await expect(B.p.locator('#myGrid .tile')).toContainText('Carta condivisa');
+  await B.p.locator('#myGrid [data-act=del]').click(); await B.p.click('.mdl [data-o]');
+  await expect.poll(() => B.p.evaluate(() => JSON.parse(window.__file).cards.length), {timeout: 6000}).toBe(0);
+  file = await B.p.evaluate(() => window.__file);
+  await A.p.evaluate(src => window.ManaForge.syncWith(eval(src)), fake(file));
+  await A.p.click('nav a[data-v=collezione]');
+  await expect(A.p.locator('#myGrid .tile')).toHaveCount(0);
+  await A.ctx.close(); await B.ctx.close();
+});
+
+test.describe('app installabile', () => {
+  test.use({serviceWorkers: 'allow'});
+  test('manifest, service worker e avvio offline', async ({page, context}) => {
+    const man = await (await page.request.get('/manifest.webmanifest')).json();
+    expect(man.name).toBe('ManaForge Studio');
+    await page.goto('/index.html'); await page.waitForSelector('html[data-ready="1"]');
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload(); await page.waitForSelector('html[data-ready="1"]');
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await context.setOffline(true);
+    await page.reload(); await page.waitForSelector('html[data-ready="1"]');
+    await expect(page.locator('.logo')).toContainText('ManaForge Studio');
+    await context.setOffline(false);
+  });
+});
