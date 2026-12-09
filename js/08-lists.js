@@ -36,7 +36,7 @@ function refreshLists(){fillListSelects();const l=curList();if(!l)return;const n
     return `<div class="ent" data-u="${e.uid}"><img src="${esc(entryThumb(e))}" alt=""><div><div class="nm">${esc(e.name)}</div><div class="meta">${e.kind==='sf'?`Scryfall · ${esc(String(e.set||'').toUpperCase())} ${esc(e.num||'')} ${esc(e.lang||'')}${(e.faces||[]).length>1?' · bifronte':''}`:e.kind==='img'?'Immagine importata':e.kind==='repo'?`Community · ${esc(e.set||'')}`:miss?'<span style="color:var(--bad)">Carta personale eliminata</span>':'Carta personale'}</div></div>
     <div class="q"><button type="button" class="ib" data-d="-1" aria-label="Meno">−</button><b>${e.qty}</b><button type="button" class="ib" data-d="1" aria-label="Più">+</button><button type="button" class="ib" data-m="-1" ${i?'':'disabled'} aria-label="Su">↑</button><button type="button" class="ib" data-m="1" ${i<l.entries.length-1?'':'disabled'} aria-label="Giù">↓</button><button type="button" class="ib" data-x aria-label="Rimuovi">×</button></div></div>`;}).join('')
     :'<div class="empty">La lista è vuota. Aggiungi carte dal database Scryfall o dalle tue carte.</div>';
-  if(view==='stampa')renderPrint();}
+  if(view==='stampa')renderPrint();if(typeof renderDeck==='function')renderDeck();}
 $('#lEntries').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const l=curList(),i=l.entries.findIndex(x=>x.uid===b.closest('.ent').dataset.u);if(i<0)return;
   if(b.dataset.d){l.entries[i].qty+= +b.dataset.d;if(l.entries[i].qty<1)l.entries.splice(i,1);}
   else if(b.dataset.m){const j=i+ +b.dataset.m;[l.entries[i],l.entries[j]]=[l.entries[j],l.entries[i]];}

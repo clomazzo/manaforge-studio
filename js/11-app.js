@@ -21,7 +21,8 @@ $('#infoBtn').onclick=async()=>{let st='';try{const e=await navigator.storage?.e
 /* ---------------- navigazione e avvio ---------------- */
 let view='editor';
 function go(v){location.hash=v;}
-function route(){const v=(location.hash.slice(1)||'editor');view=['editor','scryfall','community','collezione','stampa'].includes(v)?v:'editor';
+function route(){if(location.hash.startsWith('#share=')){const code=location.hash.slice(7);history.replaceState(null,'',location.pathname+location.search+'#collezione');setTimeout(()=>openShared(code),0);}
+  const v=(location.hash.slice(1)||'editor');view=['editor','scryfall','community','collezione','stampa'].includes(v)?v:'editor';
   $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+view));$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
   if(view==='stampa')renderPrint();if(view==='community')renderRepos();if(view==='collezione'){refreshMy();refreshLists();}if(view==='editor')requestRender();}
 addEventListener('hashchange',route);

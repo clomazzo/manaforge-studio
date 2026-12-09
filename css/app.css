@@ -165,3 +165,12 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
   #printRoot .sheet{break-after:page;page-break-after:always}
   #printRoot .sheet:last-child{break-after:auto;page-break-after:auto}
 }
+.curve{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:120px;margin:24px 0 4px}
+.curve div{background:var(--acc);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.curve div span{position:absolute;top:-17px;left:0;right:0;text-align:center;font-size:11px;color:var(--ink)}
+.curvel{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;text-align:center;font-size:11px;color:var(--mute)}
+.dk{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.dk td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.dk td:first-child{white-space:nowrap;font-weight:600}
+.okc{color:var(--ok)}.badc{color:var(--bad)}
+.qrbox svg{width:220px;height:220px;background:#fff;border-radius:8px;padding:6px}

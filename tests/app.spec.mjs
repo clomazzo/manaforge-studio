@@ -265,3 +265,50 @@ test('stampa: calibrazione e retro progettato', async ({page}) => {
   await expect(page.locator('[data-p=backMode]')).toHaveValue('common');
   expect(errs).toEqual([]);
 });
+
+async function importDeck(page, text) {
+  await go(page, 'scryfall'); await page.click('#deckBtn'); await page.fill('.mdl textarea', text); await page.click('.mdl button.pri');
+  await expect(page.locator('.mdl [data-r]')).toContainText('Aggiunte'); await page.click('.mdl .x');
+}
+async function zipNames(dl) { const {execFileSync} = await import('node:child_process'); return execFileSync('python3', ['-c', 'import sys,zipfile;print("\\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))', await dl.path()]).toString(); }
+
+test('mazzo: analisi, comandante, legalità e prezzi', async ({page}) => {
+  const errs = trackErrors(page);
+  await importDeck(page, '4 Lightning Bolt\n1 Goblin Maker');
+  await page.click('nav a[data-v=collezione]');
+  await page.locator('#deckBox summary').click();
+  await expect(page.locator('#deckBody .curve div')).toHaveCount(8);
+  await expect(page.locator('#deckBody')).toContainText('Standard');
+  await expect(page.locator('#deckBody')).toContainText('€ 7,50');
+  await page.selectOption('#cmdSel', {label: 'Goblin Maker'});
+  await expect(page.locator('#deckBody')).toContainText('5 carte invece di 100');
+  await expect(page.locator('#deckBody')).toContainText('4× Lightning Bolt');
+  await page.click('#deckRefresh');
+  await expect(page.locator('.toast', {hasText: 'Aggiornate'})).toHaveCount(1);
+  expect(errs).toEqual([]);
+});
+
+test('mazzo: Tabletop Simulator, Cockatrice e condivisione via link', async ({page, browser}) => {
+  const errs = trackErrors(page);
+  await go(page, 'editor'); await page.click('#eSave'); await page.click('#eAdd');
+  await importDeck(page, '2 Lightning Bolt\n1 Delver of Secrets');
+  await page.click('nav a[data-v=collezione]');
+  let dl = page.waitForEvent('download'); await page.click('#lTTS');
+  const tts = await zipNames(await dl);
+  expect(tts).toContain('foglio-1-4-carte.jpg'); expect(tts).toContain('retro.jpg');
+  dl = page.waitForEvent('download'); await page.click('#lCock');
+  const cock = await zipNames(await dl);
+  expect(cock).toContain('customsets/ManaForge.xml'); expect(cock).toContain('pics/CUSTOM/Drago della Forgia.jpg'); expect(cock).toMatch(/\.cod/);
+  await page.click('#lShare');
+  const url = await page.inputValue('.mdl input');
+  expect(url).toContain('#share=');
+  await expect(page.locator('.mdl .qrbox svg')).toHaveCount(1);
+  await expect(page.locator('.mdl')).toContainText('1 carte personali non sono incluse');
+  const ctx = await browser.newContext({serviceWorkers: 'block'}); const p2 = await ctx.newPage(); await mockNetwork(p2);
+  await p2.goto(url.replace(/^https?:\/\/[^/]+/, 'http://127.0.0.1:4173')); await p2.waitForSelector('html[data-ready="1"]');
+  await p2.click('.mdl [data-i]');
+  await expect(p2.locator('#lEntries .ent')).toHaveCount(2);
+  await expect(p2.locator('#lSum')).toContainText('3 carte');
+  await ctx.close();
+  expect(errs).toEqual([]);
+});
