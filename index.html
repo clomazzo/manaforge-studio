@@ -52,6 +52,7 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
 .ov{position:fixed;inset:0;background:#000a;z-index:80;display:grid;place-items:center;padding:16px}
 .mdl{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto}
 .mdl.wide{width:min(980px,100%)}
+.mdl.xwide{width:min(1500px,100%);height:calc(100vh - 32px)}
 .mdl .x{position:absolute;right:10px;top:8px;background:none;border:0;font-size:26px;color:var(--mute);cursor:pointer}
 .mdl form{display:grid;gap:12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -285,9 +286,16 @@ h3{margin:0 0 8px;font:700 17px Cinzel,serif;color:var(--acc2)}
 .detimg img{width:100%;border-radius:4.5%/3.3%}
 .detinfo{display:grid;gap:10px;align-content:start}
 .pre{white-space:pre-wrap;margin:0;background:#111316;border-radius:8px;padding:10px;font-size:13px}
-.prints{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;max-height:300px;overflow:auto}
-.prints img{width:100%;border-radius:5px;cursor:pointer;border:2px solid transparent}
-.prints img:hover{border-color:var(--acc)}
+.pgrid{--pw:280px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--pw),100%),1fr));gap:18px}
+.pcard{margin:0;display:grid;gap:8px;align-content:start}
+.pcard.dfc{grid-column:span 2}
+@media(max-width:600px){.pcard.dfc{grid-column:auto}}
+.pcard .pimg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;padding:0;border:3px solid transparent;border-radius:12px;background:none;cursor:zoom-in;transition:transform .15s,border-color .15s}
+.pcard .pimg:hover,.pcard .pimg:focus-visible{border-color:var(--acc);transform:translateY(-3px);outline:none}
+.pcard.cur .pimg{border-color:var(--ok)}
+.pcard img{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:4.5%/3.3%;background:#0a0b0c;display:block}
+.pcard figcaption{display:grid;gap:2px;font-size:13px}
+.pcard figcaption span{color:var(--mute);font-size:12px}
 @media(max-width:700px){.det{grid-template-columns:1fr}}
 </style>
 <section id="v-scryfall" class="view">
@@ -409,7 +417,7 @@ async function urlToData(url){const r=await fetch(url);if(!r.ok)throw new Error(
 function loadScript(src,integrity){return new Promise((res,rej)=>{const abs=new URL(src,location.href).href;if([...document.scripts].some(s=>s.src===abs))return res();const s=document.createElement('script');s.src=src;if(integrity&&location.protocol!=='file:')s.integrity=integrity;s.onload=res;s.onerror=()=>rej(new Error('impossibile caricare '+src));document.head.append(s);});}
 function modal(html,{wide=false,onClose}={}){
   const o=document.createElement('div');o.className='ov';
-  o.innerHTML=`<div class="mdl ${wide?'wide':''}" role="dialog" aria-modal="true"><button type="button" class="x" aria-label="Chiudi">×</button>${html}</div>`;
+  o.innerHTML=`<div class="mdl ${wide==='x'?'xwide':wide?'wide':''}" role="dialog" aria-modal="true"><button type="button" class="x" aria-label="Chiudi">×</button>${html}</div>`;
   document.body.append(o);
   let closed=false;const close=()=>{if(closed)return;closed=true;o.remove();document.removeEventListener('keydown',key);onClose&&onClose();};
   const key=e=>{if(e.key==='Escape')close();};
@@ -969,15 +977,37 @@ function openSF(c){
     <h3>${esc(c.printed_name||c.name)}</h3><p class="mute small" style="margin:0">${esc(c.set_name)} (${esc(c.set.toUpperCase())}) · n. ${esc(c.collector_number)} · ${esc(c.lang)} · ${esc(c.rarity)} · illustrata da ${esc(c.artist||'—')}</p>
     <p class="pre">${esc(txt)}</p>
     <div class="row"><select class="in sm listSel" style="width:auto"></select><input type="number" class="in sm" value="1" min="1" max="99" data-q aria-label="Quantità"><button type="button" class="btn pri sm" data-a>Aggiungi alla lista</button></div>
-    <div class="row"><button type="button" class="btn sm" data-p>Scegli un'altra stampa</button><button type="button" class="btn sm" data-e>Apri nell'editor</button><a class="btn sm ghost" href="${esc(c.scryfall_uri)}" target="_blank" rel="noopener">Scryfall ↗</a></div>
-    <div class="prints" data-pr></div></div></div>`,{wide:true});
+    <div class="row"><button type="button" class="btn sm" data-p>Scegli un'altra stampa</button><button type="button" class="btn sm" data-e>Apri nell'editor</button><a class="btn sm ghost" href="${esc(c.scryfall_uri)}" target="_blank" rel="noopener">Scryfall ↗</a></div></div></div>`,{wide:true});
   fillListSelects(m.el);
   $('[data-a]',m.el).onclick=()=>{addToList($('.listSel',m.el).value,sfEntry(c),Math.max(1,parseInt($('[data-q]',m.el).value)||1));};
   $('[data-e]',m.el).onclick=async()=>{toast('Importo nell\'editor…');m.close();C=await sfToCard(c);dirty=true;fillForm();requestRender();saveDraft();go('editor');};
-  $('[data-p]',m.el).onclick=async e=>{const box=$('[data-pr]',m.el);box.innerHTML='<p class="mute small">Carico le stampe…</p>';e.target.disabled=true;
-    try{let r=await sfGet(c.prints_search_uri.replace('unique=prints','unique=prints&include_multilingual=true'));let all=r.data;let n=0;while(r.has_more&&n++<3){r=await sfGet(r.next_page);all=all.concat(r.data);}
-      box.innerHTML=all.map((p,i)=>`<img loading="lazy" data-i="${i}" src="${esc(sfFaces(p)[0]?.normal||'')}" title="${esc(p.set_name)} · ${esc(p.lang)} · n.${esc(p.collector_number)}" alt="${esc(p.set_name)}">`).join('');
-      box.onclick=ev=>{const im=ev.target.closest('img');if(im){m.close();openSF(all[+im.dataset.i]);}};}catch(err){box.innerHTML=`<p class="mute small">${esc(sfErr(err))}</p>`;}};}
+  $('[data-p]',m.el).onclick=()=>openPrints(c,m);}
+/* popup grande con tutte le stampe di una carta */
+async function openPrints(c,parent){
+  const m=modal(`<div class="ph" style="margin:0 34px 12px 0"><h3 style="margin:0;margin-right:auto">Stampe di ${esc(c.name)}</h3>
+    <input class="in" data-f placeholder="Filtra per espansione o anno" style="width:220px" aria-label="Filtra"><select class="in" data-l aria-label="Lingua"><option value="">Tutte le lingue</option></select>
+    <select class="in" data-o aria-label="Ordine"><option value="new">Più recenti</option><option value="old">Più vecchie</option><option value="set">Per espansione</option></select>
+    <label class="row small mute" style="gap:6px">Grandezza <input type="range" min="160" max="460" value="280" data-z aria-label="Grandezza delle carte" style="width:130px;accent-color:var(--acc)"></label></div>
+    <p class="mute small" data-n style="margin:0 0 10px">Carico le stampe…</p>
+    <div class="pgrid" data-g></div><div class="row center" style="margin-top:12px"><button type="button" class="btn" data-more hidden>Carica altre stampe</button></div>`,{wide:'x'});
+  fillListSelects(m.el);let all=[],next=null;const g=$('[data-g]',m.el);
+  const year=p=>String(p.released_at||'').slice(0,4);
+  const draw=()=>{const f=nrm($('[data-f]',m.el).value),L=$('[data-l]',m.el).value,o=$('[data-o]',m.el).value;
+    let list=all.map((p,i)=>({p,i})).filter(({p})=>(!L||p.lang===L)&&(!f||nrm(`${p.set_name} ${p.set} ${year(p)}`).includes(f)));
+    list.sort((a,b)=>o==='set'?a.p.set_name.localeCompare(b.p.set_name):o==='old'?String(a.p.released_at).localeCompare(String(b.p.released_at)):String(b.p.released_at).localeCompare(String(a.p.released_at)));
+    $('[data-n]',m.el).textContent=`${list.length} stampe${list.length!==all.length?` su ${all.length} caricate`:''}${next?' (ce ne sono altre)':''}. Clicca un'immagine per sceglierla.`;
+    g.innerHTML=list.map(({p,i})=>{const f=sfFaces(p);return `<figure class="pcard${p.id===c.id?' cur':''}${f.length>1?' dfc':''}"><button type="button" class="pimg" data-pick="${i}" aria-label="Scegli ${esc(p.set_name)}">${f.map(x=>`<img loading="lazy" src="${esc(x.normal)}" alt="">`).join('')}</button>
+      <figcaption><b>${esc(p.set_name)}</b><span>${esc([p.set.toUpperCase(),'n. '+p.collector_number,p.lang,year(p),p.finishes?.includes('foil')&&!p.finishes.includes('nonfoil')?'solo foil':'',p.full_art?'full art':'',p.border_color==='borderless'?'borderless':''].filter(Boolean).join(' · '))}</span>
+      <span class="row" style="gap:6px;margin-top:4px"><button type="button" class="btn sm pri" data-pick="${i}">Scegli</button><button type="button" class="btn sm" data-qa="${i}">+ Lista</button>${p.id===c.id?'<span class="mute small">attuale</span>':''}</span></figcaption></figure>`;}).join('')||'<div class="empty" style="grid-column:1/-1">Nessuna stampa con questi filtri.</div>';};
+  const langs=()=>{const sel=$('[data-l]',m.el),cur=sel.value;const ls=[...new Set(all.map(p=>p.lang))].sort();sel.innerHTML='<option value="">Tutte le lingue</option>'+ls.map(l=>`<option value="${esc(l)}">${esc(l.toUpperCase())}</option>`).join('');sel.value=ls.includes(cur)?cur:'';};
+  const load=async url=>{try{let r=await sfGet(url);all=all.concat(r.data);let n=0;while(r.has_more&&n++<2){r=await sfGet(r.next_page);all=all.concat(r.data);}next=r.has_more?r.next_page:null;langs();draw();$('[data-more]',m.el).hidden=!next;}
+    catch(err){$('[data-n]',m.el).textContent=sfErr(err);}};
+  $('[data-f]',m.el).oninput=draw;$('[data-l]',m.el).onchange=draw;$('[data-o]',m.el).onchange=draw;
+  const z=$('[data-z]',m.el);z.oninput=()=>g.style.setProperty('--pw',z.value+'px');
+  $('[data-more]',m.el).onclick=e=>{e.target.disabled=true;load(next).then(()=>e.target.disabled=false);};
+  g.onclick=e=>{const q=e.target.closest('[data-qa]');if(q){addToList(curList().id,sfEntry(all[+q.dataset.qa]));return;}
+    const b=e.target.closest('[data-pick]');if(b){const p=all[+b.dataset.pick];m.close();parent&&parent.close();openSF(p);}};
+  await load(c.prints_search_uri.replace('unique=prints','unique=prints&include_multilingual=true'));}
 async function sfToCard(card){
   const c=DEF(),f0=card.card_faces?.[0],main=card.card_faces?f0:card,txt=o=>o.printed_text||o.oracle_text||'';
   c.name=main.printed_name||main.name;c.cost=main.mana_cost||'';c.type=main.printed_type_line||main.type_line||'';const tx=txt(main);
