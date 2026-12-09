@@ -339,3 +339,31 @@ test('collezione: foto storta raddrizzata e ritagliata', async ({page}) => {
   const ratio = await page.$eval('#impPrev img', i => i.naturalWidth / i.naturalHeight);
   expect(Math.abs(ratio - 63 / 88)).toBeLessThan(0.01);
 });
+
+test('set: carte, numerazione e buste casuali', async ({page}) => {
+  const errs = trackErrors(page);
+  await go(page, 'editor');
+  const mk = async (name, rar, first) => {
+    await setField(page, '[data-k=name]', name); await setField(page, '[data-k=rarity]', rar);
+    await page.click(first ? '#eSave' : '#eCopy'); await expect(page.locator('#edState')).toHaveText(/Salvata/);
+  };
+  await mk('Comune A', 'common', true); await mk('Comune B', 'common'); await mk('Comune C', 'common');
+  await mk('Non comune A', 'uncommon'); await mk('Rara A', 'rare'); await mk('Mitica A', 'mythic');
+  await page.click('nav a[data-v=set]');
+  await page.click('#stNew'); await page.fill('.mdl input', 'Prova'); await page.click('.mdl .btn.pri');
+  await page.locator('#stSide input[type=checkbox]').evaluateAll(l => l.forEach(i => i.checked = true));
+  await page.click('#stAdd');
+  await expect(page.locator('#stBody .tile')).toHaveCount(6);
+  await page.click('#stNum'); await page.click('.mdl [data-o]');
+  await expect(page.locator('.toast', {hasText: 'Carte numerate'})).toBeVisible({timeout: 20000});
+  const cols = await page.evaluate(() => S.cards.map(c => c.data.collector).sort());
+  expect(cols).toEqual(['001/006', '002/006', '003/006', '004/006', '005/006', '006/006']);
+  await setField(page, '[data-bf=c]', '2'); await setField(page, '[data-bf=u]', '1'); await setField(page, '[data-bf=r]', '1');
+  await page.fill('#stN', '3'); await page.click('#stOpen');
+  await expect(page.locator('.mdl .tile')).toHaveCount(12);
+  await page.click('.mdl [data-keep]');
+  const l = await page.evaluate(() => { const l = S.lists.find(x => x.name.startsWith('Buste Prova')); return l.entries.map(e => S.cards.find(c => c.id === e.cardId).data.rarity); });
+  expect(l.length).toBe(12);
+  for (let b = 0; b < 3; b++) { const p = l.slice(b * 4, b * 4 + 4); expect(['rare', 'mythic']).toContain(p[0]); expect(p[1]).toBe('uncommon'); expect(p.slice(2)).toEqual(['common', 'common']); }
+  expect(errs).toEqual([]);
+});

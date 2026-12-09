@@ -86,10 +86,11 @@ $('#myGrid').addEventListener('click',async e=>{if(e.target.closest('[data-more]
       C=mergeCard(d);C.id=rec.id;dirty=true;fillForm();histReset();requestRender();saveDraft();m.close();go('editor');toast('Versione aperta: premi «Salva» per renderla quella attuale.');});}
   if(a==='dup'){const n={...clone(rec),id:uid(),name:rec.name+' (copia)',updated:Date.now()};n.data.id=n.id;n.data.name=n.name;await store.put('cards',n);S.cards.unshift(n);refreshMy();}
   if(a==='del'){if(!(await confirmBox(`Eliminare «${rec.name}» dalla collezione?`)))return;await store.del('cards',rec.id);S.cards=S.cards.filter(c=>c!==rec);if(C.id===rec.id){C.id=null;updateState();}refreshMy();refreshLists();}});
-$('#bkExp').onclick=()=>download(new Blob([JSON.stringify({app:'forgia',v:1,date:new Date().toString(),cards:S.cards,lists:S.lists,presets:[...PRESETS.values()],repos:S.repos})],{type:'application/json'}),'manaforge-studio-backup.json');
+$('#bkExp').onclick=()=>download(new Blob([JSON.stringify({app:'forgia',v:1,date:new Date().toString(),cards:S.cards,lists:S.lists,presets:[...PRESETS.values()],sets:S.sets,repos:S.repos})],{type:'application/json'}),'manaforge-studio-backup.json');
 $('#bkImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await readFile(f,'text'));if(j.app!=='forgia')throw 0;
   for(const c of j.cards||[]){await store.put('cards',c);const i=S.cards.findIndex(x=>x.id===c.id);if(i>=0)S.cards[i]=c;else S.cards.push(c);}
   for(const l of j.lists||[]){await store.put('lists',l);const i=S.lists.findIndex(x=>x.id===l.id);if(i>=0)S.lists[i]=l;else S.lists.push(l);}
   for(const p of j.presets||[]){await store.put('kv',p);PRESETS.set(p.id,p);}
+  for(const st of j.sets||[]){await store.put('kv',st);const i=S.sets.findIndex(x=>x.id===st.id);if(i>=0)S.sets[i]=st;else S.sets.push(st);}
   if(Array.isArray(j.repos)){for(const r of j.repos)if(!S.repos.some(x=>x.url===r.url))S.repos.push(r);await saveRepos();}
   fillPresets();refreshMy();refreshLists();requestRender();toast(`Importate ${(j.cards||[]).length} carte, ${(j.lists||[]).length} liste e ${(j.presets||[]).length} preset`,'ok');}catch(err){toast('File di backup non valido','bad');}};

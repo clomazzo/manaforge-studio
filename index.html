@@ -26,6 +26,7 @@
     <a href="#scryfall" data-v="scryfall">Database Scryfall</a>
     <a href="#community" data-v="community">Community</a>
     <a href="#collezione" data-v="collezione">Collezione e liste</a>
+    <a href="#set" data-v="set">Set e buste</a>
     <a href="#stampa" data-v="stampa">Stampa proxy</a>
   </nav>
   <div class="row hdr-r"><button type="button" class="btn sm pri" id="installBtn" hidden>Installa l'app</button><button type="button" class="btn sm ghost" id="infoBtn" aria-label="Informazioni e aiuto">?</button></div>
@@ -307,6 +308,17 @@
   </div>
 </section>
 
+<!-- ================= SET ================= -->
+<section id="v-set" class="view">
+  <div class="colgrid">
+    <div class="panel">
+      <div class="ph"><h2>Set personalizzati</h2><select class="in sm" id="stSel" style="width:auto" aria-label="Set"></select><button type="button" class="btn sm" id="stNew">Nuovo set</button><button type="button" class="btn sm ghost bad" id="stDel">Elimina</button></div>
+      <div id="stBody"></div>
+    </div>
+    <div class="panel ctl" style="gap:12px" id="stSide"></div>
+  </div>
+</section>
+
 <!-- ================= STAMPA ================= -->
 <section id="v-stampa" class="view">
   <div class="prgrid">
@@ -368,6 +380,7 @@
 <script src="js/09-print.js" defer></script>
 <script src="js/10-sync.js" defer></script>
 <script src="js/12-deck.js" defer></script>
+<script src="js/13-sets.js" defer></script>
 <script src="js/11-app.js" defer></script>
 </body>
 </html>
