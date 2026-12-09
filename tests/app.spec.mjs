@@ -351,7 +351,7 @@ test('set: carte, numerazione e buste casuali', async ({page}) => {
   await mk('Non comune A', 'uncommon'); await mk('Rara A', 'rare'); await mk('Mitica A', 'mythic');
   await page.click('nav a[data-v=set]');
   await page.click('#stNew'); await page.fill('.mdl input', 'Prova'); await page.click('.mdl .btn.pri');
-  await page.locator('#stSide input[type=checkbox]').evaluateAll(l => l.forEach(i => i.checked = true));
+  await page.click('#stAll');
   await page.click('#stAdd');
   await expect(page.locator('#stBody .tile')).toHaveCount(6);
   await page.click('#stNum'); await page.click('.mdl [data-o]');
