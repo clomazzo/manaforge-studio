@@ -389,3 +389,25 @@ test('interfaccia in inglese e ritorno all\'italiano', async ({page}) => {
   await expect(page.locator('nav a[data-v=stampa]')).toHaveText('Stampa proxy');
   expect(errs).toEqual([]);
 });
+
+test('scryfall: sostituisci solo l\'illustrazione', async ({page}) => {
+  const errs = trackErrors(page);
+  await go(page, 'scryfall');
+  await page.fill('#sfQ', 'bolt'); await page.click('#sfForm button.pri');
+  await page.locator('#sfGrid .tile').first().click();
+  await page.click('.mdl [data-sw]');
+  await expect(page.locator('.mdl [data-st]')).toContainText('Area trovata automaticamente', {timeout: 15000});
+  const r = await page.$$eval('.mdl [data-r]', l => l.map(i => +i.value));
+  // nella carta di prova l'illustrazione occupa x 60, y 120, 626×441 (più 2 px di margine per lato)
+  for (const [v, want] of r.map((v, i) => [v, [58, 118, 630, 445][i]])) expect(Math.abs(v - want)).toBeLessThanOrEqual(6);
+  await expect(page.locator('.mdl [data-add]')).toBeDisabled();
+  await page.setInputFiles('.mdl [data-file]', FX('photo.jpg'));
+  await expect(page.locator('.mdl [data-add]')).toBeEnabled();
+  // il nuovo contenuto sta dentro l'area, la cornice resta quella originale
+  const px = await page.$eval('.mdl [data-cv]', cv => { const x = cv.getContext('2d'); return [x.getImageData(370, 340, 1, 1).data.slice(0, 3), x.getImageData(20, 900, 1, 1).data.slice(0, 3)].map(a => [...a]); });
+  await page.click('.mdl [data-add]');
+  const e = await page.evaluate(() => { const l = curList(); const e = l.entries.at(-1); return {kind: e.kind, name: e.name, png: e.faces[0].png.slice(0, 23)}; });
+  expect(e).toEqual({kind: 'img', name: 'Lightning Bolt (illustrazione sostituita)', png: 'data:image/jpeg;base64,'});
+  expect(px[1]).not.toEqual(px[0]);
+  expect(errs).toEqual([]);
+});

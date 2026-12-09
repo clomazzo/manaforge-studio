@@ -44,12 +44,13 @@ function openSF(c){
     <p class="pre">${esc(txt)}</p>
     ${(c.all_parts||[]).some(p=>p.component==='token'&&p.id!==c.id)?`<div class="row"><span class="mute small">Pedine che crea:</span>${c.all_parts.filter(p=>p.component==='token'&&p.id!==c.id).map(p=>`<button type="button" class="btn sm" data-tok="${esc(p.id)}">+ ${esc(p.name)}</button>`).join('')}</div>`:''}
     <div class="row"><select class="in sm listSel" style="width:auto"></select><input type="number" class="in sm" value="1" min="1" max="99" data-q aria-label="Quantità"><button type="button" class="btn pri sm" data-a>Aggiungi alla lista</button></div>
-    <div class="row"><button type="button" class="btn sm" data-p>Scegli un'altra stampa</button><button type="button" class="btn sm" data-e>Apri nell'editor</button><a class="btn sm ghost" href="${esc(c.scryfall_uri)}" target="_blank" rel="noopener">Scryfall ↗</a></div></div></div>`,{wide:true});
+    <div class="row"><button type="button" class="btn sm" data-p>Scegli un'altra stampa</button><button type="button" class="btn sm" data-e>Apri nell'editor</button><button type="button" class="btn sm" data-sw>Sostituisci illustrazione</button><a class="btn sm ghost" href="${esc(c.scryfall_uri)}" target="_blank" rel="noopener">Scryfall ↗</a></div></div></div>`,{wide:true});
   fillListSelects(m.el);
   $('[data-a]',m.el).onclick=()=>{addToList($('.listSel',m.el).value,sfEntry(c),Math.max(1,parseInt($('[data-q]',m.el).value)||1));};
   m.el.addEventListener('click',async ev=>{const b=ev.target.closest('[data-tok]');if(!b)return;b.disabled=true;try{const t=await sfGet('/cards/'+encodeURIComponent(b.dataset.tok));await addToList($('.listSel',m.el).value,sfEntry(t));}catch(err){toast(sfErr(err),'bad');}b.disabled=false;});
   $('[data-e]',m.el).onclick=async()=>{toast('Importo nell\'editor…');m.close();C=await sfToCard(c);dirty=true;fillForm();histReset();requestRender();saveDraft();go('editor');};
-  $('[data-p]',m.el).onclick=()=>openPrints(c,m);}
+  $('[data-p]',m.el).onclick=()=>openPrints(c,m);
+  $('[data-sw]',m.el).onclick=()=>{m.close();openArtSwap(c);};}
 /* popup grande con tutte le stampe di una carta */
 async function openPrints(c,parent){
   const m=modal(`<div class="ph" style="margin:0 34px 12px 0"><h3 style="margin:0;margin-right:auto">Stampe di ${esc(c.name)}</h3>

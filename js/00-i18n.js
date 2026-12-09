@@ -683,7 +683,32 @@ const I18N={
 "Prima":"Earlier",
 "Dopo":"Later",
 "Togli dal set":"Remove from set",
-"Lingua: qualsiasi":"Language: any"
+"Lingua: qualsiasi":"Language: any",
+"Sostituisci illustrazione":"Replace art",
+"Sostituisci l'illustrazione · {}":"Replace the art · {}",
+"Questa carta non ha immagini su Scryfall":"This card has no images on Scryfall",
+"Carico la carta…":"Loading the card…",
+"Faccia":"Face",
+"Nuova illustrazione":"New art",
+"oppure incollala con Ctrl+V":"or paste it with Ctrl+V",
+"indirizzo dell'immagine":"image address",
+"Usa":"Use",
+"Zoom":"Zoom",
+"Trascina sull'anteprima per spostare l'illustrazione, rotellina per lo zoom.":"Drag on the preview to move the art, mouse wheel to zoom.",
+"Leggera ombra sui bordi (si fonde meglio con la cornice)":"Light shadow on the edges (blends better with the frame)",
+"Area da sostituire":"Area to replace",
+"Modifica l'area trascinando sull'anteprima":"Edit the area by dragging on the preview",
+"Rileva di nuovo":"Detect again",
+"Sulle carte senza bordo o full-art l'illustrazione passa sotto il testo: restringi l'area alla parte sopra la riga del tipo.":"On borderless or full-art cards the art runs under the text: shrink the area to the part above the type line.",
+"Tieni premuto per vedere l'originale":"Hold to see the original",
+"Scarica immagine":"Download image",
+"Non riesco a scaricare l'immagine della carta da Scryfall.":"I can't download the card image from Scryfall.",
+"Cerco l'area dell'illustrazione…":"Looking for the art area…",
+"Area trovata automaticamente (affidabilità {}%). Se serve, correggila in «Area da sostituire».":"Area found automatically ({}% confidence). If needed, adjust it in “Area to replace”.",
+"Non ho trovato l'area con certezza: ne ho messa una tipica, controllala in «Area da sostituire».":"I couldn't find the area reliably: I used a typical one, check it in “Area to replace”.",
+"Non riesco a caricare l'immagine":"I can't load the image",
+"{} (illustrazione sostituita)":"{} (new art)",
+"Esportazione bloccata da un'immagine presa da un link (CORS). Caricala come file.":"Export blocked by an image taken from a link (CORS). Upload it as a file."
 };
 const I18N_N=new Map(),I18N_P=[];
 const _n=s=>String(s).replace(/\s+/g,' ').trim();

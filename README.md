@@ -24,6 +24,7 @@ Funziona nel browser, si installa come app (Chrome, Edge, Safari su iPhone/iPad)
 - Pedine collegate aggiunte automaticamente.
 - Community: import di repository di carte custom (JSON compatibile con Scryfall/Deckmeister) e pubblicazione delle proprie carte come `repo.json` + immagini.
 - Proxy da immagine (link, file o Ctrl+V), con collegamenti a MTG.Design, MTG:Nexus, PlaneSculptors e TappedOut.
+- Sostituzione della sola illustrazione di una carta di Scryfall: l'area viene trovata in automatico e si può correggere a mano; il resto della carta resta l'originale.
 - Proxy da foto o scansione raddrizzate e ritagliate in automatico.
 - Liste con riepilogo per tipo, ordinamento, copia ed esportazione della decklist.
 - Analisi del mazzo: curva di mana, colori, legalità nei formati principali, controlli Commander (100 carte, singleton, identità di colore) e valore stimato degli originali in euro.
