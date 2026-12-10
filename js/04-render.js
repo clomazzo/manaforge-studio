@@ -321,7 +321,7 @@ function loyIcon(x,c,cost,cx,cy){
 
 /* layout speciali */
 function rowsFit(x,c,items,w,boxH,padMin,maxS){
-  const fam=c.textFont;let S=maxS||+c.textMax||38,Ls;
+  const fam=c.textFont;let S=Math.max(11,maxS||+c.textMax||38),Ls;
   for(;S>=11;S--){Ls=items.map(t=>layoutRich(x,t,[],S,fam,w));const sum=Ls.reduce((a,L)=>a+L.h+S*padMin,0);if(sum<=boxH)break;}
   const need=Ls.map(L=>L.h+L.S*padMin),extra=Math.max(0,(boxH-need.reduce((a,b)=>a+b,0))/Ls.length);
   return Ls.map((L,i)=>({L,h:need[i]+extra}));}

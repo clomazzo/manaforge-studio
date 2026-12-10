@@ -108,16 +108,16 @@ async function packList(l){const e=[];let skipped=0;
 $('#lShare').onclick=async()=>{const l=curList();const {code,skipped}=await packList(l);const url=location.href.split('#')[0]+'#share='+code;
   const m=modal(`<h3>Condividi «${esc(l.name)}»</h3><p class="small">Chi apre questo link vede la lista e può importarla nella sua ManaForge Studio. Non serve nessun account: i dati sono dentro il link.</p>
     <div class="row"><input class="in grow" readonly value="${esc(url)}" aria-label="Link"><button type="button" class="btn sm pri" data-cp>Copia</button></div>
-    ${skipped?`<p class="small mute">${skipped} carte personali non sono incluse: le loro immagini sono solo su questo dispositivo. Pubblicale dalla sezione Community per condividerle.</p>`:''}
+    ${skipped?`<p class="small mute">${esc(T('{} carte personali non sono incluse: le loro immagini sono solo su questo dispositivo. Pubblicale dalla sezione Community per condividerle.',skipped))}</p>`:''}
     <div class="qrbox row center" data-qr style="margin-top:12px"></div>`);
   $('[data-cp]',m.el).onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copiato','ok');}catch(e){$('input',m.el).select();}};
   try{await loadScript('vendor/qrcode.js',QR_SRI);if(url.length<2900){const q=qrcode(0,'L');q.addData(url);q.make();$('[data-qr]',m.el).innerHTML=q.createSvgTag(4,8)+'<p class="small mute" style="width:100%;text-align:center">Inquadralo con l\'iPad o il telefono per aprire la lista lì.</p>';}
     else $('[data-qr]',m.el).innerHTML='<p class="small mute">La lista è troppo lunga per un codice QR: usa il link.</p>';}catch(e){}};
 async function openShared(code){let d;try{d=cleanShared(JSON.parse(await unzipText(code)));if(!d.e.length)throw 0;}catch(e){return toast('Link di condivisione non valido o incompleto','bad');}
-  const n=d.e.reduce((a,x)=>a+x[2],0);if(document.querySelector('.ov [data-shared]'))return;
-  const m=modal(`<h3 data-shared>Lista condivisa</h3><p>«${esc(d.n)}» · ${n} carte</p><p class="small mute">Le carte di Scryfall vengono scaricate al momento dell'importazione.</p><div class="row end"><button type="button" class="btn ghost" data-c>Annulla</button><button type="button" class="btn pri" data-i>Importa come nuova lista</button></div>`);
+  const n=d.e.reduce((a,x)=>a+x[2],0);if(document.querySelector('.ov [data-shared]'))return;const sig='s'+crc32(new TextEncoder().encode(code)).toString(36),prev=S.lists.find(l=>l.share===sig);
+  const m=modal(`<h3 data-shared>Lista condivisa</h3><p>«${esc(d.n)}» · ${esc(T('{} carte',n))}</p>${prev?`<p class="small note" data-again>${esc(T('Hai già importato questa lista: «{}». Importandola di nuovo ne crei una copia.',prev.name))}</p>`:''}<p class="small mute">Le carte di Scryfall vengono scaricate al momento dell'importazione.</p><div class="row end"><button type="button" class="btn ghost" data-c>Annulla</button><button type="button" class="btn pri" data-i>Importa come nuova lista</button></div>`);
   $('[data-c]',m.el).onclick=()=>m.close();
-  $('[data-i]',m.el).onclick=async e=>{e.target.disabled=true;e.target.textContent='Importo…';const l={id:uid(),name:d.n+' (condivisa)',entries:[],created:Date.now()};
+  $('[data-i]',m.el).onclick=async e=>{e.target.disabled=true;e.target.textContent='Importo…';const l={id:uid(),name:d.n+T(' (condivisa)'),entries:[],created:Date.now(),share:sig};
     const ids=d.e.filter(x=>x[0]===0).map(x=>x[1].replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5'));const found=new Map();
     try{for(let i=0;i<ids.length;i+=75){const r=await sfGet('/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:ids.slice(i,i+75).map(id=>({id}))})});r.data.forEach(c=>found.set(c.id,c));if(i+75<ids.length)await sleep(550);}}catch(err){toast(sfErr(err),'bad');}
     for(const x of d.e){if(x[0]===0){const c=found.get(x[1].replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5'));if(c){const en=sfEntry(c);l.entries.push({...en,key:'sf:'+c.id,uid:uid(),qty:x[2]});}}

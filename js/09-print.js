@@ -3,7 +3,7 @@
 const PAPERS={A4:[210,297],Letter:[215.9,279.4],A3:[297,420],Legal:[215.9,355.6]};
 function pageGeom(){const P=S.print;let [pw,ph]=PAPERS[P.paper]||PAPERS.A4;if(P.land)[pw,ph]=[ph,pw];const k=clamp(+P.scale||100,25,400)/100,cw=63*k,ch=88*k,g=clamp(+P.gap||0,0,50),m=clamp(+P.margin||0,0,Math.min(pw,ph)/3);
   const cols=Math.max(1,Math.floor((pw-2*m+g)/(cw+g))),rows=Math.max(1,Math.floor((ph-2*m+g)/(ch+g)));const gw=cols*cw+(cols-1)*g,gh=rows*ch+(rows-1)*g;
-  return {pw,ph,cw,ch,g,cols,rows,per:cols*rows,gw,gh,ox:(pw-gw)/2,oy:(ph-gh)/2};}
+  return {pw,ph,cw,ch,g,cols,rows,per:cols*rows,gw,gh,ox:(pw-gw)/2,oy:(ph-gh)/2,fits:cw<=pw&&ch<=ph};}
 /* slot di stampa: fronte e, in fronte/retro, il retro che gli va dietro */
 function printSlots(){const l=curList(),P=S.print;const slots=[];let missing=0;if(!l)return {slots,missing};
   const common=P.duplex&&P.backMode==='common'&&S.backImg?S.backImg:null;
@@ -36,16 +36,17 @@ function renderPrint(){fillListSelects();const P=S.print;$$('#prForm [data-p]').
   $$('#prForm [data-dx]').forEach(el=>el.hidden=!P.duplex);$$('#prForm [data-ndx]').forEach(el=>el.hidden=!!P.duplex);
   $('#backPrev').innerHTML=S.backImg?`<img src="${esc(S.backImg)}" alt="Retro comune">`:'<span class="mute small">Nessuna immagine di retro</span>';
   const {pages,G,count,missing}=buildPages(),fronts=pages.filter(p=>p.kind==='front').length;
-  $('#prSum').textContent=count?T('{} carte · {}×{} per foglio · {} {} {}',count,G.cols,G.rows,fronts,T(fronts===1?'foglio':'fogli'),P.paper)+(P.duplex?T(' fronte/retro'):'')+(missing?T(' · {} carte personali non più esistenti saltate',missing):''):T('La lista selezionata è vuota.');
+  $('#prSum').textContent=count?T('{} carte · {}×{} per foglio · {} {} {}',count,G.cols,G.rows,fronts,T(fronts===1?'foglio':'fogli'),P.paper)+(P.duplex?T(' fronte/retro'):'')+(missing?T(' · {} carte personali non più esistenti saltate',missing):'')+(G.fits?'':' · '+T('ATTENZIONE: alla scala {}% la carta non entra nel foglio',P.scale)):T('La lista selezionata è vuota.');
   $('#prPrev').innerHTML=pages.slice(0,40).map(pg=>`<div>${sheetHTML(pg,G,false)}<div class="pgn">${T('Foglio {} di {}',pg.no,fronts)}${P.duplex?T(pg.kind==='front'?' · fronte':' · retro'):''}</div></div>`).join('')+(pages.length>40?`<p class="mute small">Anteprima limitata alle prime 40 pagine.</p>`:'');}
 $('#prForm').addEventListener('submit',e=>e.preventDefault());
 $('#prForm').addEventListener('input',e=>{const k=e.target.dataset.p;if(!k)return;S.print[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;store.put('kv',{id:'print',v:S.print}).catch(()=>{});renderPrint();});
 $('#backFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;S.backImg=await readFile(f);await store.put('kv',{id:'backimg',v:S.backImg}).catch(()=>{});if(S.print.backMode!=='common'){S.print.backMode='common';store.put('kv',{id:'print',v:S.print}).catch(()=>{});}renderPrint();};
 $('#backClear').onclick=async()=>{S.backImg='';await store.del('kv','backimg').catch(()=>{});renderPrint();};
-$('#prGo').onclick=async()=>{const {pages,G,count}=buildPages();if(!count)return toast('La lista è vuota','bad');
+const tooBig=G=>!G.fits&&(toast(T('Alla scala {}% la carta non entra nel foglio: riduci la scala o scegli un foglio più grande.',S.print.scale),'bad'),true);
+$('#prGo').onclick=async()=>{const {pages,G,count}=buildPages();if(!count)return toast('La lista è vuota','bad');if(tooBig(G))return;
   $('#printRoot').innerHTML=pages.map(pg=>sheetHTML(pg,G,true)).join('');$('#pageStyle').textContent=`@page{size:${G.pw}mm ${G.ph}mm;margin:0}`;
   const t=toast('Preparo le immagini per la stampa…');await Promise.all($$('#printRoot img').map(i=>i.decode().catch(()=>{})));t.remove();window.print();};
-$('#prPdf').onclick=async()=>{const {pages,G,count}=buildPages();if(!count)return toast('La lista è vuota','bad');const btn=$('#prPdf');btn.disabled=true;const t=toast('Genero il PDF…');
+$('#prPdf').onclick=async()=>{const {pages,G,count}=buildPages();if(!count)return toast('La lista è vuota','bad');if(tooBig(G))return;const btn=$('#prPdf');btn.disabled=true;const t=toast('Genero il PDF…');
   try{await loadScript('vendor/jspdf.umd.min.js','sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3');const {jsPDF}=window.jspdf;const ori=G.pw>G.ph?'landscape':'portrait';
     const doc=new jsPDF({unit:'mm',format:[G.pw,G.ph],orientation:ori,compress:true});const cache=new Map();let done=0;const tot=pages.reduce((a,p)=>a+p.items.length,0);
     for(const [pi,pg] of pages.entries()){if(pi)doc.addPage([G.pw,G.ph],ori);

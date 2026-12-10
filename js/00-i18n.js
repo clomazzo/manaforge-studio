@@ -714,7 +714,28 @@ const I18N={
 "Rifalla nell'editor":"Rebuild in the editor",
 "Importazione del backup non riuscita:":"Backup import failed:",
 " · {} font":" · {} fonts",
-"Pacchetto pronto, ma {} immagini non erano scaricabili: al loro posto c'è il nome della carta ({})":"Package ready, but {} images could not be downloaded: the card name is shown in their place ({})"
+"Pacchetto pronto, ma {} immagini non erano scaricabili: al loro posto c'è il nome della carta ({})":"Package ready, but {} images could not be downloaded: the card name is shown in their place ({})",
+"Modificate su due dispositivi: {}. La versione meno recente è tra le versioni precedenti della carta (↺).":"Edited on two devices: {}. The older version is among the card's previous versions (↺).",
+"Vedi":"Show",
+"Permesso non concesso: la sincronizzazione resta in pausa.":"Permission not granted: sync stays paused.",
+"Il sito risponde {}: a questo indirizzo non c'è un'immagine.":"The site answers {}: there is no image at this address.",
+"L'indirizzo non porta a un'immagine (forse è la pagina che la contiene: copia l'indirizzo dell'immagine).":"The address does not lead to an image (it may be the page containing it: copy the image address).",
+"Immagine non raggiungibile: controlla l'indirizzo.":"Image unreachable: check the address.",
+"nel file non ci sono carte con immagine ({} voci lette)":"the file has no cards with an image ({} entries read)",
+"Indirizzo non valido":"Invalid address",
+"Da questa pagina (https) il browser blocca i repository in http: serve un indirizzo https://":"From this page (https) the browser blocks http repositories: an https:// address is needed",
+"Hai già importato questa lista: «{}». Importandola di nuovo ne crei una copia.":"You already imported this list: “{}”. Importing it again creates a copy.",
+"Aggiunte {} carte":"Added {} cards",
+" e {} pedine":" and {} tokens",
+"Non trovate ({}):":"Not found ({}):",
+"Scryfall non ha risposto ({}): {} righe non controllate, riprova più tardi:":"Scryfall did not answer ({}): {} lines not checked, try again later:",
+"Importate {} carte; {} righe non controllate perché Scryfall non ha risposto":"Imported {} cards; {} lines not checked because Scryfall did not answer",
+"Importate {} carte":"Imported {} cards",
+"{} carte, {} diverse":"{} cards, {} unique",
+"{} carte personali non sono incluse: le loro immagini sono solo su questo dispositivo. Pubblicale dalla sezione Community per condividerle.":"{} custom cards are not included: their images exist only on this device. Publish them from the Community section to share them.",
+"La busta è vuota: indica almeno una carta tra comuni, non comuni e rare":"The booster is empty: set at least one card among commons, uncommons and rares",
+"ATTENZIONE: alla scala {}% la carta non entra nel foglio":"WARNING: at {}% scale the card does not fit on the sheet",
+"Alla scala {}% la carta non entra nel foglio: riduci la scala o scegli un foglio più grande.":"At {}% scale the card does not fit on the sheet: lower the scale or choose a larger sheet."
 };
 const I18N_N=new Map(),I18N_P=[];
 const _n=s=>String(s).replace(/\s+/g,' ').trim();

@@ -1,13 +1,13 @@
 'use strict';
 /* ---------------- utilità ---------------- */
 addEventListener('error',e=>{try{toast('Errore: '+(e.message||e.error),'bad');}catch(_){}});
-addEventListener('unhandledrejection',e=>{try{toast('Errore: '+((e.reason&&e.reason.message)||e.reason),'bad');}catch(_){}});
+addEventListener('unhandledrejection',e=>{if(e.reason&&e.reason._shown)return;try{toast('Errore: '+((e.reason&&e.reason.message)||e.reason),'bad');}catch(_){}});
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const fname=s=>(String(s||'').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'carta');
+const fname=s=>(String(s||'').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/^[\s.]+|[\s.]+$/g,'')||'carta');
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 /* ---------------- dati da fonti esterne (backup, sincronizzazione, preset, link condivisi) ---------------- */
 const MAXQ=999;
@@ -56,7 +56,16 @@ const unb64=s=>Uint8Array.from(atob(String(s||'')),c=>c.charCodeAt(0)).buffer;
 function toast(m,k='',act){const t=document.createElement('div');t.className='toast '+k;t.textContent=m;if(act){const b=document.createElement('button');b.type='button';b.className='btn sm';b.style.marginLeft='10px';b.textContent=act.label;b.onclick=()=>{t.remove();act.fn();};t.append(b);}$('#toasts').append(t);setTimeout(()=>t.remove(),act?15000:k==='bad'?7000:3500);return t;}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);}
 function readFile(f,as='data'){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);as==='buf'?r.readAsArrayBuffer(f):as==='text'?r.readAsText(f):r.readAsDataURL(f);});}
-async function urlToData(url){const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);const b=await r.blob();if(!/^image\//.test(b.type))throw new Error('non è un\'immagine');return readFile(b);}
+const errK=(m,kind)=>Object.assign(new Error(m),{kind});
+async function urlToData(url){let r;try{r=await fetch(url);}catch(e){throw errK('rete o CORS','cors');}if(!r.ok)throw errK('HTTP '+r.status,'http');const b=await r.blob();if(!/^image\//.test(b.type))throw errK('non è un\'immagine','type');return readFile(b);}
+function probeImg(u,ms=15000){return new Promise(res=>{const i=new Image(),t=setTimeout(()=>res(false),ms);i.onload=()=>{clearTimeout(t);res(i.naturalWidth>0);};i.onerror=()=>{clearTimeout(t);res(false);};i.src=u;});}
+const IMGURL=/^(https?:\/\/|data:image\/)/i;
+/* immagine da un indirizzo: copiata se il sito lo permette, altrimenti usata dal link, ma solo se si carica davvero */
+async function imageFromUrl(u){u=String(u||'').trim();if(!IMGURL.test(u))throw new Error(T('Serve un indirizzo che inizi con https://'));
+  try{return {src:await urlToData(u),linked:false};}catch(e){
+    if(e.kind==='http')throw new Error(T('Il sito risponde {}: a questo indirizzo non c\'è un\'immagine.',e.message.replace('HTTP ','')));
+    if(e.kind==='type')throw new Error(T('L\'indirizzo non porta a un\'immagine (forse è la pagina che la contiene: copia l\'indirizzo dell\'immagine).'));
+    if(await probeImg(u))return {src:u,linked:true};throw new Error(T('Immagine non raggiungibile: controlla l\'indirizzo.'));}}
 function loadScript(src,integrity){return new Promise((res,rej)=>{const abs=new URL(src,location.href).href;if([...document.scripts].some(s=>s.src===abs))return res();const s=document.createElement('script');s.src=src;if(integrity&&location.protocol!=='file:')s.integrity=integrity;s.onload=res;s.onerror=()=>rej(new Error('impossibile caricare '+src));document.head.append(s);});}
 function modal(html,{wide=false,onClose}={}){
   const o=document.createElement('div');o.className='ov';

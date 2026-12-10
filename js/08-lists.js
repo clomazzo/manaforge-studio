@@ -2,7 +2,7 @@
 /* ---------------- liste e collezione ---------------- */
 const curList=()=>S.lists.find(l=>l.id===S.cur)||S.lists[0];
 async function saveList(l){l.updated=Date.now();await store.put('lists',l);}
-async function ensureList(){if(!S.lists.length){const l={id:uid(),name:T('Da stampare'),entries:[],created:Date.now()};S.lists.push(l);await saveList(l);}if(!S.lists.some(l=>l.id===S.cur))S.cur=S.lists[0].id;}
+async function ensureList(){if(!S.lists.length){const l={id:S.lists.some(x=>x.id==='default')?uid():'default',name:T('Da stampare'),entries:[],created:Date.now()};S.lists.push(l);await saveList(l);}if(!S.lists.some(l=>l.id===S.cur))S.cur=S.lists[0].id;}
 function fillListSelects(root=document){$$('.listSel',root).forEach(s=>{s.dataset.noi18n='';s.innerHTML=S.lists.map(l=>`<option value="${esc(l.id)}">${esc(l.name)} (${l.entries.reduce((a,e)=>a+toQty(e.qty),0)})</option>`).join('');s.value=S.cur;});}
 document.addEventListener('change',e=>{if(e.target.classList.contains('listSel')){S.cur=e.target.value;store.put('kv',{id:'cur',v:S.cur}).catch(()=>{});refreshLists();}});
 async function addToList(lid,entry,qty=1,quiet){const l=S.lists.find(x=>x.id===lid)||curList();const key=entry.kind==='sf'?'sf:'+entry.sfId:entry.kind==='img'?'img:'+entry.imgId:entry.kind==='repo'?'repo:'+entry.repoId+':'+entry.cardId:'c:'+entry.cardId;
@@ -29,12 +29,14 @@ async function autoFix(src){const im=await loadImg(src);const W=im.naturalWidth,
   const out=document.createElement('canvas');out.width=Math.max(745,Math.round(cw));out.height=Math.round(out.width/R);out.getContext('2d').drawImage(rc,cx,cy,cw,ch,0,0,out.width,out.height);
   return {src:out.toDataURL('image/jpeg',.95),note:`Ritagliata${ang?` e raddrizzata di ${Math.abs(ang*180/Math.PI).toFixed(1)}°`:''}.`};}
 async function impSet(src,note){if($('#impFix').checked){try{const r=await autoFix(src);impShow(r.src,r.note+' '+note);return;}catch(e){note+=' Ritaglio automatico non riuscito: la uso così com\'è.';}}impShow(src,note);}
-function impShow(src,note){impSrc=src;$('#impPrev').innerHTML=src?`<img src="${esc(src)}" alt="Anteprima"><p class="mute small" style="max-width:340px;margin:0">${esc(note||'')}</p>`:'';}
+function impShow(src,note){impSrc=src;$('#impPrev').innerHTML=src?`<img src="${esc(src)}" alt="Anteprima"><p class="mute small" style="max-width:340px;margin:0">${esc(note||'')}</p>`:note?`<p class="small" style="color:var(--bad);max-width:340px;margin:0" data-imperr>${esc(note)}</p>`:'';}
 async function impFromFile(f){if(!f||!/^image\//.test(f.type))return toast('Il file non è un\'immagine','bad');impSet(await readFile(f),'Si stampa anche in PDF.');if(!$('#impName').value)$('#impName').value=f.name.replace(/\.[^.]+$/,'');}
 $('#impFile').onchange=e=>{impFromFile(e.target.files[0]);e.target.value='';};
-let impT=0;$('#impUrl').addEventListener('input',e=>{clearTimeout(impT);const u=e.target.value.trim();if(!/^https?:\/\//i.test(u)){impShow('');return;}
-  impT=setTimeout(async()=>{try{await impSet(await urlToData(u),'Si stampa anche in PDF.');}
-    catch(err){impShow(u,'Il sito non permette di copiare l\'immagine: la uso dal link. «Stampa» funziona; per il PDF scaricala e caricala come file.');}},350);});
+let impT=0;$('#impUrl').addEventListener('input',e=>{clearTimeout(impT);const u=e.target.value.trim();
+  if(!IMGURL.test(u)){impShow('',/^[a-z][a-z0-9+.-]*:/i.test(u)&&!/^https?:?\/{0,2}$/i.test(u)?T('Serve un indirizzo che inizi con https://'):'');return;}
+  impT=setTimeout(async()=>{const cur=()=>$('#impUrl').value.trim()===u;try{const r=await imageFromUrl(u);if(!cur())return;
+    if(r.linked)impShow(u,'Il sito non permette di copiare l\'immagine: la uso dal link. «Stampa» funziona; per il PDF scaricala e caricala come file.');else await impSet(r.src,'Si stampa anche in PDF.');}
+    catch(err){if(cur())impShow('',err.message);}},350);});
 $('#impForm').onsubmit=async e=>{e.preventDefault();if(!impSrc)return toast('Incolla l\'indirizzo di un\'immagine o carica un file','bad');
   const name=$('#impName').value.trim()||T('Proxy importata'),qty=Math.max(1,parseInt($('#impQty').value)||1);
   const id=uid();await addToList($('#colList').value,{kind:'img',imgId:id,name,faces:[{name,png:impSrc,normal:impSrc}]},qty);
@@ -49,7 +51,7 @@ function deckText(l){return l.entries.map(e=>`${e.qty} ${e.kind==='sf'&&e.en?e.e
 function refreshLists(){fillListSelects();const l=curList();if(!l)return;const n=l.entries.reduce((a,e)=>a+e.qty,0);
   const cnt={};for(const e of l.entries){const k=catOf(e);cnt[k]=(cnt[k]||0)+e.qty;}
   const order=[...CATS.map(c=>c[0]),'token','other','unknown'];
-  $('#lSum').textContent=n?`${n} carte, ${l.entries.length} diverse · `+order.filter(k=>cnt[k]).map(k=>`${CATN[k]} ${cnt[k]}`).join(' · '):'';
+  $('#lSum').textContent=n?T('{} carte, {} diverse',n,l.entries.length)+' · '+order.filter(k=>cnt[k]).map(k=>`${T(CATN[k])} ${cnt[k]}`).join(' · '):'';
   $('#lTools').hidden=!l.entries.length;$('#lTok').textContent=`Aggiungi pedine collegate${(()=>{const have=new Set(l.entries.map(e=>e.key));const s=new Set();for(const e of l.entries)for(const t of e.tokens||[])if(!have.has('sf:'+t.id))s.add(t.id);return s.size?` (${s.size})`:'';})()}`;
   $('#lEntries').innerHTML=l.entries.length?l.entries.map((e,i)=>{const miss=e.kind==='custom'&&!S.cards.some(c=>c.id===e.cardId);
     return `<div class="ent" data-u="${esc(e.uid)}"><img src="${esc(safeUrl(entryThumb(e)))}" alt=""><div><div class="nm" data-noi18n>${esc(e.name)}</div><div class="meta">${e.kind==='sf'?`Scryfall · ${esc(String(e.set||'').toUpperCase())} ${esc(e.num||'')} ${esc(e.lang||'')}${(e.faces||[]).length>1?' · bifronte':''}`:e.kind==='img'?'Immagine importata':e.kind==='repo'?`Community · ${esc(e.set||'')}`:miss?'<span style="color:var(--bad)">Carta personale eliminata</span>':'Carta personale'}</div></div>
@@ -85,7 +87,8 @@ $('#myGrid').addEventListener('click',async e=>{if(e.target.closest('[data-more]
     m.el.addEventListener('click',async ev=>{const bb=ev.target.closest('[data-v]');if(!bb)return;if(dirty&&!(await confirmBox('Scartare le modifiche nell\'editor?','Apri')))return;const d=clone(rec.history[+bb.dataset.v].data);for(const k of ['art','watermark','setSymbol','overlay'])if(d[k]==='@same')d[k]=rec.data[k];
       C=mergeCard(d);C.id=rec.id;dirty=true;fillForm();histReset();requestRender();saveDraft();m.close();go('editor');toast('Versione aperta: premi «Salva» per renderla quella attuale.');});}
   if(a==='dup'){const n={...clone(rec),id:uid(),name:rec.name+' (copia)',updated:Date.now()};n.data.id=n.id;n.data.name=n.name;await store.put('cards',n);S.cards.unshift(n);refreshMy();}
-  if(a==='del'){if(!(await confirmBox(`Eliminare «${rec.name}» dalla collezione?`)))return;await store.del('cards',rec.id);S.cards=S.cards.filter(c=>c!==rec);for(const st of S.sets)if(st.cards.includes(rec.id)){st.cards=st.cards.filter(id=>id!==rec.id);await saveSet(st);}if(C.id===rec.id){C.id=null;updateState();}refreshMy();refreshLists();}});
+  if(a==='del'){if(!(await confirmBox(`Eliminare «${rec.name}» dalla collezione?`)))return;await store.del('cards',rec.id);S.cards=S.cards.filter(c=>c!==rec);for(const st of S.sets)if(st.cards.includes(rec.id)){st.cards=st.cards.filter(id=>id!==rec.id);await saveSet(st);}
+    for(const c of S.cards)if(c.data?.backId===rec.id){c.data.backId='';c.updated=Date.now();await store.put('cards',c);}if(C.backId===rec.id){C.backId='';saveDraft();}if(C.id===rec.id){C.id=null;updateState();}refreshMy();refreshLists();}});
 async function fontRecs(){return (await store.all('kv').catch(()=>[])).filter(k=>k.id.startsWith('font:')&&k.buf).map(k=>({name:k.name,data:b64(k.buf)}));}
 async function addFonts(list){let n=0;for(const f of Array.isArray(list)?list:[]){const name=str(f?.name,100).replace(/[^\p{L}\p{N} _-]/gu,'').trim();if(!name||S.fonts.includes(name)||BASEFONTS.includes(name))continue;
   try{const buf=unb64(f.data);const ff=new FontFace(name,buf);await ff.load();document.fonts.add(ff);S.fonts.push(name);await store.put('kv',{id:'font:'+name,name,buf});n++;}catch(e){}}if(n){fillFonts();requestRender();}return n;}

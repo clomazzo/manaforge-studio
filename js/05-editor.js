@@ -71,7 +71,8 @@ function renderOv(){const P=palettes({...C,ov:{}});const def={frame:P.pals[0].ba
 
 /* immagini dell'editor */
 async function setArtFile(f){if(!f||!/^image\//.test(f.type))return toast('Il file non è un\'immagine','bad');C.art=await readFile(f);C.artZoom=1;C.artX=0;C.artY=0;fillForm();changed();}
-async function setArtUrl(u,quiet){u=u.trim();if(!u)return;try{C.art=await urlToData(u);}catch(e){C.art=u;if(!quiet)toast('Il sito non permette di copiare l\'immagine: la uso dal link (anteprima ok, esportazione forse bloccata).');}
+async function setArtUrl(u,quiet){u=u.trim();if(!u)return;let r;try{r=await imageFromUrl(u);}catch(e){return toast(e.message,'bad');}
+  C.art=r.src;if(r.linked&&!quiet)toast('Il sito non permette di copiare l\'immagine: la uso dal link (anteprima ok, esportazione forse bloccata).');
   C.artZoom=1;C.artX=0;C.artY=0;fillForm();changed();}
 $('#artFile').onchange=e=>{setArtFile(e.target.files[0]);e.target.value='';};
 $('#artUrlBtn').onclick=()=>setArtUrl($('#artUrl').value);
@@ -172,12 +173,12 @@ function renderToCanvas(c){const o=document.createElement('canvas');o.width=CW;o
 async function saveCard(copy){
   let render;try{render=renderToCanvas(C).toDataURL('image/jpeg',.93);}catch(e){toast('Non posso salvare: un\'immagine presa da un link blocca l\'esportazione (CORS). Scaricala e caricala come file.','bad');return null;}
   const prev=!copy&&C.id?S.cards.find(c=>c.id===C.id):null;
-  if(copy||!C.id)C.id=uid();const rec={id:C.id,name:C.name,data:clone(C),render,thumb:await makeThumb(render),updated:Date.now()};
+  const oldId=C.id;if(copy||!C.id)C.id=uid();const rec={id:C.id,name:C.name,data:clone(C),render,thumb:await makeThumb(render),updated:Date.now()};
   if(prev){const BIG=['art','watermark','setSymbol','overlay'];const h=(prev.history||[]).map(v=>({...v,data:{...v.data}}));
     for(const v of h)for(const k of BIG)if(v.data[k]==='@same'&&prev.data[k]!==C[k])v.data[k]=prev.data[k];
     const pd=clone(prev.data);for(const k of BIG)if(pd[k]&&pd[k]===C[k])pd[k]='@same';
     h.unshift({at:prev.updated,data:pd,thumb:prev.thumb||''});rec.history=h.slice(0,15);}
-  await store.put('cards',rec);const i=S.cards.findIndex(c=>c.id===rec.id);if(i>=0)S.cards[i]=rec;else S.cards.unshift(rec);
+  try{await store.put('cards',rec);}catch(e){C.id=oldId;return null;}const i=S.cards.findIndex(c=>c.id===rec.id);if(i>=0)S.cards[i]=rec;else S.cards.unshift(rec);
   dirty=false;updateState();saveDraft();refreshMy();refreshLists();toast(copy?'Copia salvata':'Carta salvata nella collezione','ok');return rec;}
 async function makeThumb(src){try{const im=await loadImg(src);const c=document.createElement('canvas');c.width=250;c.height=350;c.getContext('2d').drawImage(im,0,0,250,350);return c.toDataURL('image/jpeg',.8);}catch(e){return '';}}
 $('#eSave').onclick=()=>saveCard(false);

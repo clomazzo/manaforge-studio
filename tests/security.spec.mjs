@@ -91,14 +91,15 @@ test('sincronizzazione: il file si riscrive solo quando cambia qualcosa', async 
   // nessuna modifica: né la via veloce né il confronto completo riscrivono il file
   await A.p.evaluate(() => syncNow()); await A.p.evaluate(async () => { SYNC.dirty = true; await syncNow(); });
   expect(await writes(A)).toBe(1);
-  // B aggiunge la sua lista e riscrive una volta; A riceve e non deve riscrivere a sua volta
+  // B riceve la carta e riscrive una volta; A riceve e non deve riscrivere a sua volta
   const file = await A.p.evaluate(() => window.__file);
   await B.p.evaluate(src => window.ManaForge.syncWith(eval(src)), fake(file));
   expect(await writes(B)).toBe(1);
   const fileB = await B.p.evaluate(() => window.__file);
   await A.p.evaluate(async f => { window.__file = f; window.__mod++; await syncNow(); }, fileB);
   expect(await writes(A)).toBe(1);
-  expect(await A.p.evaluate(() => S.lists.length)).toBe(2);
+  // le due liste predefinite «Da stampare» hanno lo stesso id: ne resta una sola
+  expect(await A.p.evaluate(() => S.lists.length)).toBe(1);
   await B.p.evaluate(async () => { SYNC.dirty = true; await syncNow(); });
   expect(await writes(B)).toBe(1);
   await A.ctx.close(); await B.ctx.close();

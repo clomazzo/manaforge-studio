@@ -14,15 +14,18 @@ function normRepo(json,url){
     return {id:String(c.id??i),name:String(c.name),type:String(c.type_line||f0.type_line||''),text:String(c.oracle_text||(c.card_faces||[]).map(f=>f.oracle_text||'').join('\n//\n')),
       cost:fixSyms(c.mana_cost||f0.mana_cost||''),pt:(c.power??f0.power)!=null?`${c.power??f0.power}/${c.toughness??f0.toughness}`:'',loyalty:c.loyalty??f0.loyalty??'',
       flavor:String(c.flavor_text||f0.flavor_text||''),colors:(c.colors||f0.colors||[]).filter(k=>'WUBRG'.includes(k)),faces};}).filter(c=>c.faces.length);
-  return {name:String(name),cards};}
+  return {name:String(name),cards,total:arr.length};}
 async function saveRepos(){S.reposAt=Date.now();await store.put('kv',{id:'repos',list:S.repos,at:S.reposAt}).catch(()=>{});}
 async function loadRepo(url,existing){
   let r;try{r=await fetch(url,{cache:'no-cache'});}catch(e){throw new Error('il server non permette di leggerlo dal browser (CORS) o non è raggiungibile');}
   if(!r.ok)throw new Error('il server risponde '+r.status);
   let j;try{j=await r.json();}catch(e){throw new Error('il file non è un JSON valido');}
-  const n=normRepo(j,r.url||url);const rp=existing||{id:uid(),url};Object.assign(rp,{name:n.name,cards:n.cards,fetched:Date.now()});return rp;}
-async function addRepo(url){url=url.trim();if(!/^https?:\/\//i.test(url))return toast('Serve un indirizzo che inizi con https://','bad');
-  if(S.repos.some(r=>r.url===url))return toast('Questo repository è già nella lista');
+  const n=normRepo(j,r.url||url);if(!n.cards.length)throw new Error(T('nel file non ci sono carte con immagine ({} voci lette)',n.total));const rp=existing||{id:uid(),url};Object.assign(rp,{name:n.name,cards:n.cards,fetched:Date.now()});return rp;}
+const normUrl=u=>{try{return new URL(String(u).trim()).href;}catch(e){return String(u).trim();}};
+async function addRepo(url){url=String(url||'').trim();if(!/^https?:\/\//i.test(url))return toast('Serve un indirizzo che inizi con https://','bad');
+  try{url=new URL(url).href;}catch(e){return toast('Indirizzo non valido','bad');}
+  if(location.protocol==='https:'&&/^http:/i.test(url))return toast('Da questa pagina (https) il browser blocca i repository in http: serve un indirizzo https://','bad');
+  if(S.repos.some(r=>normUrl(r.url)===url))return toast('Questo repository è già nella lista');
   const t=toast('Carico il repository…');try{const rp=await loadRepo(url);S.repos.push(rp);await saveRepos();t.remove();toast(`«${rp.name}»: ${rp.cards.length} carte`,'ok');renderRepos();cmSearch();}
   catch(e){t.remove();toast('Repository non caricato: '+e.message,'bad');}}
 function renderRepos(){

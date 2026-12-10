@@ -101,22 +101,26 @@ $('#deckBtn').onclick=()=>{
     <form><textarea class="in" rows="12" placeholder="4 Lightning Bolt&#10;1 Sol Ring (C21) 263&#10;1 Delver of Secrets"></textarea><div class="row"><span class="mute small">Nella lista</span><select class="in sm listSel" style="width:auto"></select>${S.prefs.lang&&S.prefs.lang!=='en'?`<label class="chk small"><input type="checkbox" data-lp checked>Usa le stampe in ${esc(LANGN[S.prefs.lang])} quando esistono</label>`:''}<label class="chk small"><input type="checkbox" data-tk>Aggiungi anche le pedine collegate</label><span class="grow"></span><button class="btn pri">Importa</button></div><p class="mute small" data-r></p></form>`,{wide:true});
   fillListSelects(m.el);const f=$('form',m.el);
   f.onsubmit=async e=>{e.preventDefault();const items=parseDeck($('textarea',f).value);const out=$('[data-r]',f);if(!items.length){out.textContent='Nessuna riga valida.';return;}
-    const btn=$('button.pri',f);btn.disabled=true;const lid=$('.listSel',f).value;let ok=0;const miss=[];
+    const btn=$('button.pri',f);btn.disabled=true;const lid=$('.listSel',f).value;let ok=0,netErr='';const miss=[],unchecked=[];
     for(let i=0;i<items.length;i+=75){const part=items.slice(i,i+75);out.textContent=`Cerco ${Math.min(i+75,items.length)}/${items.length}…`;
       try{const r=await sfGet('/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:part.map(p=>p.id)})});
         const useL=$('[data-lp]',f)?.checked?S.prefs.lang:'';
         for(const p of part){let c=r.data.find(c=>matchCard(c,p));if(c){if(useL&&!(p.id.set&&p.id.collector_number)){out.textContent=`Cerco la stampa in ${LANGN[useL]}: ${c.name}…`;c=await localPrint(c,useL);}
           await addToList(lid,sfEntry(c),p.qty,true);ok+=p.qty;}else miss.push(p.line);}}
-      catch(err){part.forEach(p=>miss.push(p.line));out.textContent=sfErr(err);}
+      catch(err){part.forEach(p=>unchecked.push(p.line));netErr=sfErr(err);out.textContent=netErr;}
       if(i+75<items.length)await sleep(550);}
     let tk=0;if($('[data-tk]',f).checked){out.textContent='Aggiungo le pedine collegate…';tk=await addRelatedTokens(lid,true);}
-    refreshLists();btn.disabled=false;out.innerHTML=`Aggiunte <b>${ok}</b> carte${tk?` e ${tk} pedine`:''}.${miss.length?`<br>Non trovate (${miss.length}): ${esc(miss.join(' · '))}`:''}`;toast(`Importate ${ok} carte`,'ok');};};
-const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’']/g,"'").trim();
+    refreshLists();btn.disabled=false;
+    out.innerHTML=esc(T('Aggiunte {} carte',ok))+(tk?esc(T(' e {} pedine',tk)):'')+'.'+(miss.length?'<br>'+esc(T('Non trovate ({}):',miss.length))+' '+esc(miss.join(' · ')):'')
+      +(unchecked.length?`<br><span style="color:var(--bad)">${esc(T('Scryfall non ha risposto ({}): {} righe non controllate, riprova più tardi:',netErr,unchecked.length))} ${esc(unchecked.join(' · '))}</span>`:'');
+    toast(unchecked.length?T('Importate {} carte; {} righe non controllate perché Scryfall non ha risposto',ok,unchecked.length):T('Importate {} carte',ok),unchecked.length?'bad':'ok');};};
+const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’']/g,"'").replace(/\s+/g,' ').trim();
 function matchCard(c,p){if(p.id.set&&p.id.collector_number)return c.set===p.id.set&&String(c.collector_number)===String(p.id.collector_number);
   const n=nrm(p.name);const okN=nrm(c.name)===n||nrm(c.name.split(' // ')[0])===n||(c.card_faces||[]).some(f=>nrm(f.name)===n);return okN&&(!p.id.set||c.set===p.id.set);}
 function parseDeck(t){const out=[];for(let line of t.split(/\r?\n/)){line=line.trim();if(!line||/^(\/\/|#)/.test(line)||/^(deck|sideboard|commander|companion|maybeboard|mazzo|about|name .*)\s*:?$/i.test(line))continue;
-  let qty=1,rest=line;const m=line.match(/^(\d+)\s*x?\s+(.+)$/i);if(m){qty=toQty(m[1]);rest=m[2];}
-  rest=rest.replace(/\s+\*[A-Z]+\*\s*$/i,'').replace(/\s+#\S+$/,'').trim();
-  const s=rest.match(/^(.*?)\s+\(([A-Za-z0-9]{2,6})\)(?:\s+(\S+))?$/);let id,name=rest;
+  line=line.replace(/^SB:\s*/i,'');/* riga di sideboard nei formati MTGO/Arena */
+  let qty=1,rest=line;const m=line.match(/^(\d+)\s*x?\s+(.+)$/i);if(m){if(+m[1]===0)continue;qty=toQty(m[1]);rest=m[2];}
+  rest=rest.replace(/\s+\*[A-Z]+\*\s*$/i,'').replace(/\s+#\S+$/,'').replace(/\s+/g,' ').trim().replace(/^["“”«]+|["“”»]+$/g,'').trim();
+  const s=rest.match(/^(.*?)\s+[(\[]([A-Za-z0-9]{2,6})[)\]](?:\s+(\S+))?$/);let id,name=rest;
   if(s){name=s[1];id=s[3]?{set:s[2].toLowerCase(),collector_number:s[3]}:{name:s[1],set:s[2].toLowerCase()};}else id={name:rest.split(' // ')[0]};
   out.push({qty,id,name,line});}return out;}
