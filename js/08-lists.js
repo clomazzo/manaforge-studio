@@ -3,10 +3,10 @@
 const curList=()=>S.lists.find(l=>l.id===S.cur)||S.lists[0];
 async function saveList(l){l.updated=Date.now();await store.put('lists',l);}
 async function ensureList(){if(!S.lists.length){const l={id:uid(),name:T('Da stampare'),entries:[],created:Date.now()};S.lists.push(l);await saveList(l);}if(!S.lists.some(l=>l.id===S.cur))S.cur=S.lists[0].id;}
-function fillListSelects(root=document){$$('.listSel',root).forEach(s=>{s.innerHTML=S.lists.map(l=>`<option value="${l.id}">${esc(l.name)} (${l.entries.reduce((a,e)=>a+e.qty,0)})</option>`).join('');s.value=S.cur;});}
+function fillListSelects(root=document){$$('.listSel',root).forEach(s=>{s.dataset.noi18n='';s.innerHTML=S.lists.map(l=>`<option value="${esc(l.id)}">${esc(l.name)} (${l.entries.reduce((a,e)=>a+toQty(e.qty),0)})</option>`).join('');s.value=S.cur;});}
 document.addEventListener('change',e=>{if(e.target.classList.contains('listSel')){S.cur=e.target.value;store.put('kv',{id:'cur',v:S.cur}).catch(()=>{});refreshLists();}});
 async function addToList(lid,entry,qty=1,quiet){const l=S.lists.find(x=>x.id===lid)||curList();const key=entry.kind==='sf'?'sf:'+entry.sfId:entry.kind==='img'?'img:'+entry.imgId:entry.kind==='repo'?'repo:'+entry.repoId+':'+entry.cardId:'c:'+entry.cardId;
-  const ex=l.entries.find(e=>e.key===key);if(ex){ex.qty+=qty;if(entry.name)ex.name=entry.name;}else l.entries.push({...entry,key,uid:uid(),qty});
+  qty=toQty(qty);const ex=l.entries.find(e=>e.key===key);if(ex){ex.qty=toQty(ex.qty+qty);if(entry.name)ex.name=entry.name;}else l.entries.push({...entry,key,uid:uid(),qty});
   await saveList(l);if(!quiet){refreshLists();toast(`${entry.name} → «${l.name}»`,'ok');}}
 /* proxy da immagine (link o file) */
 let impSrc='';
@@ -52,12 +52,12 @@ function refreshLists(){fillListSelects();const l=curList();if(!l)return;const n
   $('#lSum').textContent=n?`${n} carte, ${l.entries.length} diverse · `+order.filter(k=>cnt[k]).map(k=>`${CATN[k]} ${cnt[k]}`).join(' · '):'';
   $('#lTools').hidden=!l.entries.length;$('#lTok').textContent=`Aggiungi pedine collegate${(()=>{const have=new Set(l.entries.map(e=>e.key));const s=new Set();for(const e of l.entries)for(const t of e.tokens||[])if(!have.has('sf:'+t.id))s.add(t.id);return s.size?` (${s.size})`:'';})()}`;
   $('#lEntries').innerHTML=l.entries.length?l.entries.map((e,i)=>{const miss=e.kind==='custom'&&!S.cards.some(c=>c.id===e.cardId);
-    return `<div class="ent" data-u="${e.uid}"><img src="${esc(entryThumb(e))}" alt=""><div><div class="nm">${esc(e.name)}</div><div class="meta">${e.kind==='sf'?`Scryfall · ${esc(String(e.set||'').toUpperCase())} ${esc(e.num||'')} ${esc(e.lang||'')}${(e.faces||[]).length>1?' · bifronte':''}`:e.kind==='img'?'Immagine importata':e.kind==='repo'?`Community · ${esc(e.set||'')}`:miss?'<span style="color:var(--bad)">Carta personale eliminata</span>':'Carta personale'}</div></div>
-    <div class="q"><button type="button" class="ib" data-d="-1" aria-label="Meno">−</button><b>${e.qty}</b><button type="button" class="ib" data-d="1" aria-label="Più">+</button><button type="button" class="ib" data-m="-1" ${i?'':'disabled'} aria-label="Su">↑</button><button type="button" class="ib" data-m="1" ${i<l.entries.length-1?'':'disabled'} aria-label="Giù">↓</button><button type="button" class="ib" data-x aria-label="Rimuovi">×</button></div></div>`;}).join('')
+    return `<div class="ent" data-u="${esc(e.uid)}"><img src="${esc(safeUrl(entryThumb(e)))}" alt=""><div><div class="nm" data-noi18n>${esc(e.name)}</div><div class="meta">${e.kind==='sf'?`Scryfall · ${esc(String(e.set||'').toUpperCase())} ${esc(e.num||'')} ${esc(e.lang||'')}${(e.faces||[]).length>1?' · bifronte':''}`:e.kind==='img'?'Immagine importata':e.kind==='repo'?`Community · ${esc(e.set||'')}`:miss?'<span style="color:var(--bad)">Carta personale eliminata</span>':'Carta personale'}</div></div>
+    <div class="q"><button type="button" class="ib" data-d="-1" aria-label="Meno">−</button><b>${toQty(e.qty)}</b><button type="button" class="ib" data-d="1" aria-label="Più">+</button><button type="button" class="ib" data-m="-1" ${i?'':'disabled'} aria-label="Su">↑</button><button type="button" class="ib" data-m="1" ${i<l.entries.length-1?'':'disabled'} aria-label="Giù">↓</button><button type="button" class="ib" data-x aria-label="Rimuovi">×</button></div></div>`;}).join('')
     :'<div class="empty">La lista è vuota. Aggiungi carte dal database Scryfall o dalle tue carte.</div>';
   if(view==='stampa')renderPrint();if(typeof renderDeck==='function')renderDeck();}
 $('#lEntries').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const l=curList(),i=l.entries.findIndex(x=>x.uid===b.closest('.ent').dataset.u);if(i<0)return;
-  if(b.dataset.d){l.entries[i].qty+= +b.dataset.d;if(l.entries[i].qty<1)l.entries.splice(i,1);}
+  if(b.dataset.d){const q=(+l.entries[i].qty||1)+ +b.dataset.d;if(q<1)l.entries.splice(i,1);else l.entries[i].qty=Math.min(MAXQ,q);}
   else if(b.dataset.m){const j=i+ +b.dataset.m;[l.entries[i],l.entries[j]]=[l.entries[j],l.entries[i]];}
   else if(b.hasAttribute('data-x'))l.entries.splice(i,1);
   await saveList(l);refreshLists();});
@@ -72,7 +72,7 @@ $('#lRen').onclick=async()=>{const l=curList();const n=await ask('Rinomina la li
 $('#lDel').onclick=async()=>{const l=curList();if(!(await confirmBox(`Eliminare la lista «${l.name}»?`)))return;S.lists=S.lists.filter(x=>x!==l);await store.del('lists',l.id);await ensureList();refreshLists();};
 $('#lClear').onclick=async()=>{const l=curList();if(!l.entries.length||!(await confirmBox(`Svuotare «${l.name}»?`,'Svuota')))return;l.entries=[];await saveList(l);refreshLists();};
 function refreshMy(){fillBackSel();const q=nrm($('#myQ').value);const list=S.cards.filter(c=>!q||nrm(c.name).includes(q)).sort((a,b)=>b.updated-a.updated);
-  $('#myGrid').innerHTML=list.length?list.slice(0,S.myShow||60).map(c=>`<div class="tile" data-id="${c.id}"><img src="${esc(c.thumb||c.render)}" alt="${esc(c.name)}" loading="lazy" decoding="async"><div class="tact"><button type="button" class="btn sm pri" data-act="add">+ Lista</button></div><span>${esc(c.name)}</span>
+  $('#myGrid').innerHTML=list.length?list.slice(0,S.myShow||60).map(c=>`<div class="tile" data-id="${esc(c.id)}"><img src="${esc(safeUrl(c.thumb||c.render))}" alt="${esc(c.name)}" data-noi18n loading="lazy" decoding="async"><div class="tact"><button type="button" class="btn sm pri" data-act="add">+ Lista</button></div><span data-noi18n>${esc(c.name)}</span>
     <div class="row"><button type="button" class="btn sm" data-act="edit">Modifica</button><button type="button" class="btn sm ghost" data-act="dup">Duplica</button>${(c.history||[]).length?`<button type="button" class="btn sm ghost" data-act="ver" title="Versioni precedenti">↺ ${c.history.length}</button>`:''}<button type="button" class="btn sm ghost bad" data-act="del" aria-label="Elimina">×</button></div></div>`).join('')
     +(list.length>(S.myShow||60)?`<div style="grid-column:1/-1;text-align:center"><button type="button" class="btn sm" data-more>Mostra altre ${list.length-(S.myShow||60)}</button></div>`:'')
     :`<div class="empty" style="grid-column:1/-1">${S.cards.length?'Nessuna carta con questo nome.':'Nessuna carta salvata. Creane una nell\'Editor e premi «Salva».'}</div>`;}
@@ -80,17 +80,27 @@ $('#myQ').addEventListener('input',refreshMy);
 $('#myGrid').addEventListener('click',async e=>{if(e.target.closest('[data-more]')){S.myShow=(S.myShow||60)+120;refreshMy();return;}const b=e.target.closest('[data-act]');if(!b)return;const rec=S.cards.find(c=>c.id===b.closest('.tile').dataset.id);if(!rec)return;const a=b.dataset.act;
   if(a==='add')addToList($('#colList').value,{kind:'custom',cardId:rec.id,name:rec.name});
   if(a==='edit'){if(dirty&&C.id!==rec.id&&!(await confirmBox('Scartare le modifiche nell\'editor?','Apri')))return;C=mergeCard(clone(rec.data));C.id=rec.id;dirty=false;fillForm();histReset();requestRender();saveDraft();go('editor');}
-  if(a==='ver'){const m=modal(`<h3>Versioni di «${esc(rec.name)}»</h3><p class="small mute">Le ultime ${rec.history.length} versioni salvate. «Apri» la carica nell'editor: salvandola diventa la versione attuale (e quella attuale finisce qui).</p>
-      <div class="grid sm">${rec.history.map((v,i)=>`<div class="tile"><img src="${esc(v.thumb||'')}" alt=""><span>${new Date(v.at).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</span><button type="button" class="btn sm" data-v="${i}">Apri</button></div>`).join('')}</div>`,{wide:true});
+  if(a==='ver'){const m=modal(`<h3>${esc(T('Versioni di «{}»',rec.name))}</h3><p class="small mute">Le ultime ${rec.history.length} versioni salvate. «Apri» la carica nell'editor: salvandola diventa la versione attuale (e quella attuale finisce qui).</p>
+      <div class="grid sm">${rec.history.map((v,i)=>`<div class="tile"><img src="${esc(safeUrl(v.thumb))}" alt=""><span>${new Date(+v.at||0).toLocaleString(LANG==='en'?'en-GB':'it-IT',{dateStyle:'short',timeStyle:'short'})}</span><button type="button" class="btn sm" data-v="${i}">Apri</button></div>`).join('')}</div>`,{wide:true});
     m.el.addEventListener('click',async ev=>{const bb=ev.target.closest('[data-v]');if(!bb)return;if(dirty&&!(await confirmBox('Scartare le modifiche nell\'editor?','Apri')))return;const d=clone(rec.history[+bb.dataset.v].data);for(const k of ['art','watermark','setSymbol','overlay'])if(d[k]==='@same')d[k]=rec.data[k];
       C=mergeCard(d);C.id=rec.id;dirty=true;fillForm();histReset();requestRender();saveDraft();m.close();go('editor');toast('Versione aperta: premi «Salva» per renderla quella attuale.');});}
   if(a==='dup'){const n={...clone(rec),id:uid(),name:rec.name+' (copia)',updated:Date.now()};n.data.id=n.id;n.data.name=n.name;await store.put('cards',n);S.cards.unshift(n);refreshMy();}
-  if(a==='del'){if(!(await confirmBox(`Eliminare «${rec.name}» dalla collezione?`)))return;await store.del('cards',rec.id);S.cards=S.cards.filter(c=>c!==rec);if(C.id===rec.id){C.id=null;updateState();}refreshMy();refreshLists();}});
-$('#bkExp').onclick=()=>download(new Blob([JSON.stringify({app:'forgia',v:1,date:new Date().toString(),cards:S.cards,lists:S.lists,presets:[...PRESETS.values()],sets:S.sets,repos:S.repos})],{type:'application/json'}),'manaforge-studio-backup.json');
-$('#bkImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await readFile(f,'text'));if(j.app!=='forgia')throw 0;
-  for(const c of j.cards||[]){await store.put('cards',c);const i=S.cards.findIndex(x=>x.id===c.id);if(i>=0)S.cards[i]=c;else S.cards.push(c);}
-  for(const l of j.lists||[]){await store.put('lists',l);const i=S.lists.findIndex(x=>x.id===l.id);if(i>=0)S.lists[i]=l;else S.lists.push(l);}
-  for(const p of j.presets||[]){await store.put('kv',p);PRESETS.set(p.id,p);}
-  for(const st of j.sets||[]){await store.put('kv',st);const i=S.sets.findIndex(x=>x.id===st.id);if(i>=0)S.sets[i]=st;else S.sets.push(st);}
-  if(Array.isArray(j.repos)){for(const r of j.repos)if(!S.repos.some(x=>x.url===r.url))S.repos.push(r);await saveRepos();}
-  fillPresets();refreshMy();refreshLists();requestRender();toast(`Importate ${(j.cards||[]).length} carte, ${(j.lists||[]).length} liste e ${(j.presets||[]).length} preset`,'ok');}catch(err){toast('File di backup non valido','bad');}};
+  if(a==='del'){if(!(await confirmBox(`Eliminare «${rec.name}» dalla collezione?`)))return;await store.del('cards',rec.id);S.cards=S.cards.filter(c=>c!==rec);for(const st of S.sets)if(st.cards.includes(rec.id)){st.cards=st.cards.filter(id=>id!==rec.id);await saveSet(st);}if(C.id===rec.id){C.id=null;updateState();}refreshMy();refreshLists();}});
+async function fontRecs(){return (await store.all('kv').catch(()=>[])).filter(k=>k.id.startsWith('font:')&&k.buf).map(k=>({name:k.name,data:b64(k.buf)}));}
+async function addFonts(list){let n=0;for(const f of Array.isArray(list)?list:[]){const name=str(f?.name,100).replace(/[^\p{L}\p{N} _-]/gu,'').trim();if(!name||S.fonts.includes(name)||BASEFONTS.includes(name))continue;
+  try{const buf=unb64(f.data);const ff=new FontFace(name,buf);await ff.load();document.fonts.add(ff);S.fonts.push(name);await store.put('kv',{id:'font:'+name,name,buf});n++;}catch(e){}}if(n){fillFonts();requestRender();}return n;}
+$('#bkExp').onclick=async()=>download(new Blob([JSON.stringify({app:'forgia',v:2,date:new Date().toString(),cards:S.cards,lists:S.lists,presets:[...PRESETS.values()],sets:S.sets,repos:S.repos,
+  fonts:await fontRecs(),back:{img:S.backImg||'',design:S.backDesign||null},print:S.print,prefs:S.prefs})],{type:'application/json'}),'manaforge-studio-backup.json');
+$('#bkImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let j;try{j=JSON.parse(await readFile(f,'text'));if(!isObj(j)||j.app!=='forgia')throw 0;}catch(err){return toast('File di backup non valido','bad');}
+  try{const cards=cleanAll(j.cards,cleanCard),lists=cleanAll(j.lists,cleanList),presets=cleanAll(j.presets,cleanPreset),sets=cleanAll(j.sets,cleanSet);
+  for(const c of cards){await store.put('cards',c);const i=S.cards.findIndex(x=>x.id===c.id);if(i>=0)S.cards[i]=c;else S.cards.push(c);}
+  for(const l of lists){await store.put('lists',l);const i=S.lists.findIndex(x=>x.id===l.id);if(i>=0)S.lists[i]=l;else S.lists.push(l);}
+  for(const p of presets){await store.put('kv',p);PRESETS.set(p.id,p);}
+  for(const st of sets){await store.put('kv',st);const i=S.sets.findIndex(x=>x.id===st.id);if(i>=0)S.sets[i]=st;else S.sets.push(st);}
+  const repos=cleanAll(j.repos,cleanRepo);if(repos.length){for(const r of repos)if(!S.repos.some(x=>x.url===r.url))S.repos.push(r);await saveRepos();}
+  const nf=await addFonts(j.fonts);
+  if(isObj(j.back)&&dataImg(j.back.img)&&!S.backImg){S.backImg=j.back.img;S.backDesign=isObj(j.back.design)?j.back.design:null;await store.put('kv',{id:'backimg',v:S.backImg,design:S.backDesign}).catch(()=>{});}
+  if(isObj(j.prefs)&&typeof j.prefs.lang==='string'&&/^[a-z]{0,3}$/.test(j.prefs.lang)){S.prefs.lang=j.prefs.lang;await store.put('kv',{id:'prefs',v:S.prefs}).catch(()=>{});$('#sfLang').value=S.prefs.lang;}
+  if(isObj(j.print)){const P=j.print;for(const k of Object.keys(S.print))if(['string','number','boolean'].includes(typeof P[k]))S.print[k]=typeof P[k]==='string'?P[k].slice(0,20):P[k];await store.put('kv',{id:'print',v:S.print}).catch(()=>{});}
+  await ensureList();fillPresets();refreshMy();refreshLists();requestRender();if(view==='set')renderSets();if(view==='community')renderRepos();
+  toast(T('Importate {} carte, {} liste e {} preset',cards.length,lists.length,presets.length)+(nf?T(' · {} font',nf):''),'ok');}catch(err){toast('Importazione del backup non riuscita: '+(err.message||err),'bad');}};

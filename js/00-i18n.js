@@ -711,7 +711,10 @@ const I18N={
 "Esportazione bloccata da un'immagine presa da un link (CORS). Caricala come file.":"Export blocked by an image taken from a link (CORS). Upload it as a file.",
 "Questa carta ha la cornice trasparente: la vecchia illustrazione si vede anche sotto la cornice e il testo, e dall'immagine non si può separare. Per un risultato pulito usa «Rifalla nell'editor»: ricostruisco la carta con i suoi testi e una cornice trasparente, con la tua illustrazione sotto.":"This card has a transparent frame: the old art shows under the frame and the text too, and it can't be separated from the image. For a clean result use “Rebuild in the editor”: I rebuild the card with its texts and a transparent frame, with your art underneath.",
 "Ricostruisce la carta nell'editor di ManaForge, con i suoi testi e la nuova illustrazione":"Rebuilds the card in the ManaForge editor, with its texts and the new art",
-"Rifalla nell'editor":"Rebuild in the editor"
+"Rifalla nell'editor":"Rebuild in the editor",
+"Importazione del backup non riuscita:":"Backup import failed:",
+" · {} font":" · {} fonts",
+"Pacchetto pronto, ma {} immagini non erano scaricabili: al loro posto c'è il nome della carta ({})":"Package ready, but {} images could not be downloaded: the card name is shown in their place ({})"
 };
 const I18N_N=new Map(),I18N_P=[];
 const _n=s=>String(s).replace(/\s+/g,' ').trim();
@@ -737,7 +740,7 @@ if(LANG==='en'){
     if(n.nodeType===3){const p=n.parentElement;if(!p||p.closest(SKIP))return;const t=n.nodeValue;if(!/[A-Za-zÀ-ÿ]/.test(t)||DONE.get(n)===t)return;const v=_tr(t);
       if(v!=null&&v!==_n(t)){const m=t.match(/^(\s*)[\s\S]*?(\s*)$/);n.nodeValue=m[1]+v+m[2];DONE.set(n,n.nodeValue);}}
     else if(n.nodeType===1){if(n.matches(SKIP))return;for(const a of ATTRS)trAttr(n,a);for(let c=n.firstChild;c;c=c.nextSibling)trNode(c);}};
-  const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(trNode);else if(m.type==='characterData')trNode(m.target);else trAttr(m.target,m.attributeName);}});
+  const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(trNode);else if(m.type==='characterData')trNode(m.target);else if(!m.target.closest(SKIP))trAttr(m.target,m.attributeName);}});
   document.addEventListener('DOMContentLoaded',()=>{document.title=T(document.title);trNode(document.body);
     mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});});
 }

@@ -111,8 +111,10 @@ function paper(){if(PAPER.c)return PAPER.c;const s=2,w=CW/s,h=CH/s,sm=document.c
   sx.putImageData(im,0,0);const c=document.createElement('canvas');c.width=CW;c.height=CH;c.getContext('2d').drawImage(sm,0,0,CW,CH);return PAPER.c=c;}
 /* immagini e svg con cache */
 const IMGS=new Map();
+const IMGS_MAX=120;
 function getImg(src){if(!src)return null;let e=IMGS.get(src);
-  if(!e){e={ok:false};IMGS.set(src,e);const im=new Image();if(/^https?:/.test(src))im.crossOrigin='anonymous';
+  if(e){IMGS.delete(src);IMGS.set(src,e);}/* usata di recente: in fondo alla coda */
+  else{if(IMGS.size>=IMGS_MAX)for(const [k,v] of IMGS){if(IMGS.size<IMGS_MAX)break;if(v.ok||v.err)IMGS.delete(k);}e={ok:false};IMGS.set(src,e);const im=new Image();if(/^https?:/.test(src))im.crossOrigin='anonymous';
     im.onload=()=>{e.img=im;e.ok=true;requestRender();};
     im.onerror=()=>{if(im.crossOrigin){const i2=new Image();i2.onload=()=>{e.img=i2;e.ok=true;e.tainted=true;requestRender();toast('Immagine caricata senza permesso CORS: si vede in anteprima ma blocca salvataggio ed esportazione. Scaricala e caricala come file.','bad');};i2.onerror=()=>{e.err=true;toast('Impossibile caricare l\'immagine','bad');};i2.src=src;}else e.err=true;};
     im.src=src;}

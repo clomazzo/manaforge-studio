@@ -1,7 +1,7 @@
 'use strict';
 /* ---------------- stampa ---------------- */
 const PAPERS={A4:[210,297],Letter:[215.9,279.4],A3:[297,420],Legal:[215.9,355.6]};
-function pageGeom(){const P=S.print;let [pw,ph]=PAPERS[P.paper]||PAPERS.A4;if(P.land)[pw,ph]=[ph,pw];const k=(+P.scale||100)/100,cw=63*k,ch=88*k,g=Math.max(0,+P.gap||0),m=Math.max(0,+P.margin||0);
+function pageGeom(){const P=S.print;let [pw,ph]=PAPERS[P.paper]||PAPERS.A4;if(P.land)[pw,ph]=[ph,pw];const k=clamp(+P.scale||100,25,400)/100,cw=63*k,ch=88*k,g=clamp(+P.gap||0,0,50),m=clamp(+P.margin||0,0,Math.min(pw,ph)/3);
   const cols=Math.max(1,Math.floor((pw-2*m+g)/(cw+g))),rows=Math.max(1,Math.floor((ph-2*m+g)/(ch+g)));const gw=cols*cw+(cols-1)*g,gh=rows*ch+(rows-1)*g;
   return {pw,ph,cw,ch,g,cols,rows,per:cols*rows,gw,gh,ox:(pw-gw)/2,oy:(ph-gh)/2};}
 /* slot di stampa: fronte e, in fronte/retro, il retro che gli va dietro */
@@ -38,6 +38,7 @@ function renderPrint(){fillListSelects();const P=S.print;$$('#prForm [data-p]').
   const {pages,G,count,missing}=buildPages(),fronts=pages.filter(p=>p.kind==='front').length;
   $('#prSum').textContent=count?T('{} carte · {}×{} per foglio · {} {} {}',count,G.cols,G.rows,fronts,T(fronts===1?'foglio':'fogli'),P.paper)+(P.duplex?T(' fronte/retro'):'')+(missing?T(' · {} carte personali non più esistenti saltate',missing):''):T('La lista selezionata è vuota.');
   $('#prPrev').innerHTML=pages.slice(0,40).map(pg=>`<div>${sheetHTML(pg,G,false)}<div class="pgn">${T('Foglio {} di {}',pg.no,fronts)}${P.duplex?T(pg.kind==='front'?' · fronte':' · retro'):''}</div></div>`).join('')+(pages.length>40?`<p class="mute small">Anteprima limitata alle prime 40 pagine.</p>`:'');}
+$('#prForm').addEventListener('submit',e=>e.preventDefault());
 $('#prForm').addEventListener('input',e=>{const k=e.target.dataset.p;if(!k)return;S.print[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;store.put('kv',{id:'print',v:S.print}).catch(()=>{});renderPrint();});
 $('#backFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;S.backImg=await readFile(f);await store.put('kv',{id:'backimg',v:S.backImg}).catch(()=>{});if(S.print.backMode!=='common'){S.print.backMode='common';store.put('kv',{id:'print',v:S.print}).catch(()=>{});}renderPrint();};
 $('#backClear').onclick=async()=>{S.backImg='';await store.del('kv','backimg').catch(()=>{});renderPrint();};
@@ -87,7 +88,7 @@ function calSheets(){const P=S.print;let [pw,ph]=PAPERS[P.paper]||PAPERS.A4;if(P
   const cross=(x,y)=>`<line x1="${x-6}" y1="${y}" x2="${x+6}" y2="${y}"/><line x1="${x}" y1="${y-6}" x2="${x}" y2="${y+6}"/>`;
   const svg=(body)=>`<div class="sheet" style="width:${pw}mm;height:${ph}mm"><svg xmlns="http://www.w3.org/2000/svg" width="${pw}mm" height="${ph}mm" viewBox="0 0 ${pw} ${ph}" style="position:absolute;inset:0"><g stroke="#000" stroke-width=".2" fill="none" font-family="Inter,Arial,sans-serif" font-size="3">${body}</g></svg></div>`;
   const hx=(pw-100)/2;
-  const front=svg(`<g fill="#000" stroke="none"><text x="${pw/2}" y="14" text-anchor="middle" font-size="5" font-weight="700">ManaForge Studio · foglio di calibrazione (${P.paper})</text>
+  const front=svg(`<g fill="#000" stroke="none"><text x="${pw/2}" y="14" text-anchor="middle" font-size="5" font-weight="700">ManaForge Studio · foglio di calibrazione (${esc(PAPERS[P.paper]?P.paper:'A4')})</text>
       <text x="${pw/2}" y="20" text-anchor="middle" font-size="3">Stampa al 100% («Dimensioni effettive»). Misura il righello: deve essere lungo 100 mm.</text></g>
     <g>${ticks(hx,26,100,false)}<line x1="${hx}" y1="26" x2="${hx+100}" y2="26" stroke-width=".35"/></g>
     <g fill="#000" stroke="#000" stroke-width=".15">${ticks(12,cy-30,150,true).replace(/<line/g,'<line fill="none"')}</g>

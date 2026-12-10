@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data: blob:; img-src * data: blob:; connect-src 'self' https: http: data: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>ManaForge Studio — carte e proxy Magic</title>
 <meta name="description" content="Crea carte Magic personalizzate, organizza le liste con il database di Scryfall e stampa i proxy.">
 <meta name="theme-color" content="#0d0f11">
@@ -35,7 +36,7 @@
 <!-- ================= EDITOR ================= -->
 <section id="v-editor" class="view">
 <div class="ed">
-  <form class="ctl" id="edForm" autocomplete="off" onsubmit="return false">
+  <form class="ctl" id="edForm" autocomplete="off">
     <details open><summary>Testo della carta</summary><div class="bd">
       <label class="f"><span>Nome</span><input class="in" data-k="name"></label>
       <label class="f"><span>Costo di mana — es. {2}{W}{U}, {X}{R/G}, {B/P}</span><input class="in" data-k="cost"></label>
@@ -322,7 +323,7 @@
 <!-- ================= STAMPA ================= -->
 <section id="v-stampa" class="view">
   <div class="prgrid">
-    <form class="panel ctl" id="prForm" onsubmit="return false" style="gap:12px">
+    <form class="panel ctl" id="prForm" style="gap:12px">
       <h2>Foglio di stampa</h2>
       <label class="f"><span>Lista da stampare</span><select class="in listSel" id="prList" style="width:100%"></select></label>
       <div class="two">

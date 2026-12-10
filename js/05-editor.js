@@ -7,7 +7,7 @@ let rq=0;function requestRender(){if(rq)return;rq=requestAnimationFrame(()=>{rq=
 let draftT=0;function saveDraft(){clearTimeout(draftT);draftT=setTimeout(()=>store.put('kv',{id:'draft',card:C}).catch(()=>{}),700);}
 /* ---------------- editor: form ---------------- */
 const BASEFONTS=['Cinzel','Marcellus SC','Spectral SC','Alegreya Sans SC','Crimson Pro','EB Garamond','Inter'];
-function fillFonts(){const all=[...BASEFONTS,...S.fonts];$$('.fontSel').forEach(s=>{s.innerHTML=all.map(f=>`<option>${esc(f)}</option>`).join('');s.value=getPath(C,s.dataset.k);});}
+function fillFonts(){const all=[...BASEFONTS,...S.fonts];$$('.fontSel').forEach(s=>{s.dataset.noi18n='';s.innerHTML=all.map(f=>`<option>${esc(f)}</option>`).join('');s.value=getPath(C,s.dataset.k);});}
 const getPath=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
 function setPath(o,p,v){const k=p.split('.');let t=o;for(let i=0;i<k.length-1;i++)t=t[k[i]];t[k[k.length-1]]=v;}
 const fmtO=(k,v)=>/artZoom$/.test(k)?(+v).toFixed(2)+'×':k==='boxAlpha'||k==='wmAlpha'?Math.round(v*100)+'%':k==='artZoom'||k==='nameScale'?(+v).toFixed(2)+'×':k==='textMax'?v+'px':(+v).toFixed(2);
@@ -16,7 +16,7 @@ function fillForm(){
   $$('#edForm [data-k]').forEach(el=>{const v=getPath(C,el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else el.value=v??'';});
   $$('#chips input').forEach(i=>i.checked=C.colors.includes(i.value));
   fillBackSel();renderDyn();renderOv();syncOut();updateLay();updateState();fillPresets();}
-function fillBackSel(){const s=$('#backSel');s.innerHTML='<option value="">Nessuno</option>'+S.cards.filter(c=>c.id!==C.id).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');s.value=S.cards.some(c=>c.id===C.backId)?C.backId:'';}
+function fillBackSel(){const s=$('#backSel');s.dataset.noi18n='';s.innerHTML='<option value="">'+esc(T('Nessuno'))+'</option>'+S.cards.filter(c=>c.id!==C.id).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');s.value=S.cards.some(c=>c.id===C.backId)?C.backId:'';}
 function updateLay(){$$('#edForm [data-lay]').forEach(el=>{el.hidden=!el.dataset.lay.split(' ').includes(C.layout);});}
 function changed(k){requestRender();saveDraft();if(k==='layout'){updateLay();const pr=activePreset(C);if(pr)renderPos(pr);}syncOut();markDirty();histLater();}
 /* annulla / ripristina: istantanee leggere (le stringhe, anche le immagini, non vengono duplicate) */
@@ -31,6 +31,7 @@ function histGo(d){if(HIST.t){clearTimeout(HIST.t);histPush();}const j=HIST.i+d;
 function updUndo(){const u=$('#eUndo'),r=$('#eRedo');if(u){u.disabled=HIST.i<=0&&!HIST.t;r.disabled=HIST.i>=HIST.st.length-1;}}
 let dirty=false;function markDirty(){dirty=true;updateState();}
 function updateState(){$('#edState').textContent=C.id?(dirty?'Modifiche non salvate':'Salvata nella collezione'):'Non ancora salvata';}
+$('#edForm').addEventListener('submit',e=>e.preventDefault());
 $('#edForm').addEventListener('input',e=>{const el=e.target;
   if(el.dataset.ab!=null){C.abilities[+el.dataset.ab][el.dataset.f]=el.value;return changed();}
   if(el.dataset.ch!=null){C.chapters[+el.dataset.ch][el.dataset.f]=el.value;return changed();}
@@ -66,7 +67,7 @@ $('#edForm').addEventListener('click',e=>{const a=e.target.closest('[data-abdel]
   const r=e.target.closest('[data-ovr]');if(r){C.ov[r.dataset.ovr]='';renderOv();changed();}});
 const OVL=[['frame','Cornice'],['pin','Profili e bordi interni'],['bar','Barre nome/tipo'],['box','Riquadro del testo'],['title','Testo nome/tipo'],['ink','Testo regole'],['info','Info in basso']];
 function renderOv(){const P=palettes({...C,ov:{}});const def={frame:P.pals[0].base,pin:P.pals[0].pin,bar:P.pals[0].light,box:P.pals[0].box,title:'#111111',ink:'#111111',info:'#f1eee6'};
-  $('#ovBox').innerHTML=OVL.map(([k,l])=>`<div class="ovr"><span>${l}</span><input type="color" data-ov="${k}" value="${C.ov[k]||def[k]}" aria-label="${l}"><button type="button" class="btn sm ${C.ov[k]?'':'on'}" data-ovr="${k}">${C.ov[k]?'Reset':'Auto'}</button></div>`).join('');}
+  $('#ovBox').innerHTML=OVL.map(([k,l])=>`<div class="ovr"><span>${l}</span><input type="color" data-ov="${k}" value="${esc(hexCol(C.ov[k])||hexCol(def[k])||'#000000')}" aria-label="${l}"><button type="button" class="btn sm ${hexCol(C.ov[k])?'':'on'}" data-ovr="${k}">${hexCol(C.ov[k])?'Reset':'Auto'}</button></div>`).join('');}
 
 /* immagini dell'editor */
 async function setArtFile(f){if(!f||!/^image\//.test(f.type))return toast('Il file non è un\'immagine','bad');C.art=await readFile(f);C.artZoom=1;C.artX=0;C.artY=0;fillForm();changed();}
@@ -97,21 +98,21 @@ const psTimers={};function savePreset(pr){pr.updated=Date.now();clearTimeout(psT
 function guessWhen(n){n=n.toLowerCase();if(/legend|crown|corona/.test(n))return 'legendary';if(/(^|[^a-z])pt([^a-z]|$)|power|forza/.test(n))return 'pt';
   const m=n.match(/(^|[^a-z])(w|u|b|r|g|m|a|c|l|v|white|blue|black|red|green|gold|multi|artifact|colorless|land|vehicle)([^a-z]|$)/);
   if(m){const k={white:'W',blue:'U',black:'B',red:'R',green:'G',gold:'M',multi:'M',artifact:'A',colorless:'C',land:'L',vehicle:'V'}[m[2]]||m[2].toUpperCase();return 'frame:'+k;}return 'always';}
-function fillPresets(){const s=$('#psSel');const pr=activePreset(C);
-  s.innerHTML='<option value="">Nessuno — cornice disegnata</option>'+[...PRESETS.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+function fillPresets(){const s=$('#psSel');s.dataset.noi18n='';const pr=activePreset(C);
+  s.innerHTML='<option value="">'+esc(T('Nessuno — cornice disegnata'))+'</option>'+[...PRESETS.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
   s.value=pr?pr.id:'';$('#psBody').hidden=!pr;['psRen','psDup','psDel'].forEach(id=>$('#'+id).disabled=!pr);
   if(!pr&&posEdit){posEdit=false;$('#posEdit').checked=false;}
   if(pr){$('#psMode').value=pr.mode;renderLayers(pr);renderPos(pr);}
   $('#legacyOv').innerHTML=C.overlay?'<p class="mute small">Questa carta usa una cornice singola caricata con la versione precedente.</p><div class="row"><button type="button" class="btn sm" data-legconv>Trasforma in preset</button><button type="button" class="btn sm ghost bad" data-legdel>Rimuovi</button></div>':'';}
-function renderLayers(pr){$('#psLayers').innerHTML=pr.layers.length?pr.layers.map((l,i)=>`<div class="lay"><input type="checkbox" data-lon="${l.lid}" ${(C.layerOn||{})[l.lid]===false?'':'checked'} aria-label="Visibile in questa carta"><img src="${esc(l.src)}" alt=""><input class="in" data-lname="${l.lid}" value="${esc(l.name)}" aria-label="Nome livello">
-    <div class="lw"><select class="in" data-lwhen="${l.lid}" aria-label="Quando mostrarlo">${WHEN.map(([v,t])=>`<option value="${v}" ${(l.when||'always')===v?'selected':''}>${t}</option>`).join('')}</select><button type="button" class="ib" data-lmv="${i}" data-d="-1" ${i?'':'disabled'} aria-label="Più in basso">↑</button><button type="button" class="ib" data-lmv="${i}" data-d="1" ${i<pr.layers.length-1?'':'disabled'} aria-label="Più in alto">↓</button><button type="button" class="ib" data-ldel="${i}" aria-label="Elimina livello">×</button></div></div>`).join('')
+function renderLayers(pr){$('#psLayers').innerHTML=pr.layers.length?pr.layers.map((l,i)=>`<div class="lay"><input type="checkbox" data-lon="${esc(l.lid)}" ${(C.layerOn||{})[l.lid]===false?'':'checked'} aria-label="Visibile in questa carta"><img src="${esc(l.src)}" alt=""><input class="in" data-lname="${esc(l.lid)}" value="${esc(l.name)}" aria-label="Nome livello">
+    <div class="lw"><select class="in" data-lwhen="${esc(l.lid)}" aria-label="Quando mostrarlo">${WHEN.map(([v,t])=>`<option value="${v}" ${(l.when||'always')===v?'selected':''}>${t}</option>`).join('')}</select><button type="button" class="ib" data-lmv="${i}" data-d="-1" ${i?'':'disabled'} aria-label="Più in basso">↑</button><button type="button" class="ib" data-lmv="${i}" data-d="1" ${i<pr.layers.length-1?'':'disabled'} aria-label="Più in alto">↓</button><button type="button" class="ib" data-ldel="${i}" aria-label="Elimina livello">×</button></div></div>`).join('')
     :'<p class="mute small">Nessun livello: aggiungi i PNG della cornice.</p>';}
 function renderPos(pr){const pp=posOf(pr,C.layout),grp=posGrp(C.layout);
   if(!pp){$('#psPos').innerHTML=grp?`<p class="mute small" style="grid-column:1/-1;margin:0">Per «${grp==='planeswalker'?'Planeswalker':'Saga'}» il preset usa ancora lo schema interno.</p><button type="button" class="btn sm" data-mkpos style="grid-column:1/-1">Usa posizioni personalizzate per questa impaginazione</button>`:'<p class="mute small" style="grid-column:1/-1;margin:0">Questa impaginazione non usa le posizioni dei preset.</p>';return;}
-  $('#psPos').innerHTML='<b></b><b>X</b><b>Y</b><b>Largh.</b><b>Alt.</b>'+POSK.map(([k,l])=>{const b=pp[k]||{};return `<b>${l}</b>`+['x','y','w','h'].map(f=>`<input class="in" type="number" step="1" data-pos="${k}.${f}" value="${b[f]??''}" aria-label="${l} ${f}">`).join('');}).join('');}
+  $('#psPos').innerHTML='<b></b><b>X</b><b>Y</b><b>Largh.</b><b>Alt.</b>'+POSK.map(([k,l])=>{const b=pp[k]||{};return `<b>${l}</b>`+['x','y','w','h'].map(f=>`<input class="in" type="number" step="1" data-pos="${k}.${f}" value="${esc(b[f]??'')}" aria-label="${l} ${f}">`).join('');}).join('');}
 function newPreset(name){const pr={id:'preset:'+uid(),name,mode:'replace',layers:[],pos:basePos(C),created:Date.now()};PRESETS.set(pr.id,pr);savePreset(pr);C.presetId=pr.id;fillPresets();changed();return pr;}
 $('#psSel').addEventListener('change',e=>{e.stopPropagation();C.presetId=e.target.value;const pr=activePreset(C);
-  if(pr&&pr.fonts){C.nameFont=pr.fonts.nameFont||C.nameFont;C.textFont=pr.fonts.textFont||C.textFont;Object.assign(C.ov,pr.fonts.ov||{});fillForm();}else fillPresets();changed();});
+  if(pr&&pr.fonts){C.nameFont=pr.fonts.nameFont||C.nameFont;C.textFont=pr.fonts.textFont||C.textFont;for(const [k,v] of Object.entries(pr.fonts.ov||{}))if(['title','ink','info'].includes(k)&&hexCol(v))C.ov[k]=v;fillForm();}else fillPresets();changed();});
 $('#psNew').onclick=()=>{let i=PRESETS.size+1;const names=new Set([...PRESETS.values()].map(p=>p.name));while(names.has('Preset '+i))i++;newPreset('Preset '+i);$('#psAdd').closest('label').scrollIntoView({block:'nearest'});toast(`Creato «Preset ${i}». Ora aggiungi i PNG; con «Rinomina» cambi il nome.`,'ok');};
 $('#psRen').onclick=async()=>{const pr=activePreset(C);const n=await ask('Rinomina il preset',pr.name);if(!n)return;pr.name=n;savePreset(pr);fillPresets();};
 $('#psDup').onclick=()=>{const pr=activePreset(C);const n={...clone(pr),id:'preset:'+uid(),name:pr.name+' (copia)',created:Date.now()};PRESETS.set(n.id,n);savePreset(n);C.presetId=n.id;fillPresets();changed();};
@@ -136,7 +137,7 @@ $('#posEdit').addEventListener('change',e=>{e.stopPropagation();posEdit=e.target
 $('#psPosReset').onclick=()=>{const pr=activePreset(C),grp=posGrp(C.layout);if(!grp)return;if(grp==='normal')pr.pos=basePos(C,'normal');else{pr.posBy=pr.posBy||{};pr.posBy[grp]=basePos(C,grp);}savePreset(pr);renderPos(pr);requestRender();};
 $('#psFonts').onclick=()=>{const pr=activePreset(C);pr.fonts={nameFont:C.nameFont,textFont:C.textFont,ov:{title:C.ov.title,ink:C.ov.ink,info:C.ov.info}};savePreset(pr);toast('Font e colori del testo memorizzati: verranno applicati quando scegli questo preset.','ok');};
 $('#psExp').onclick=()=>{const pr=activePreset(C);download(new Blob([JSON.stringify({app:'forgia-preset',v:1,preset:pr})],{type:'application/json'}),fname(pr.name)+'.manaforge-preset.json');};
-$('#psImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await readFile(f,'text'));const pr=j.preset;if(j.app!=='forgia-preset'||!pr||!Array.isArray(pr.layers))throw 0;
+$('#psImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await readFile(f,'text'));if(j.app!=='forgia-preset'||!isObj(j.preset)||!Array.isArray(j.preset.layers))throw 0;const pr=cleanPreset({...j.preset,id:okId(j.preset.id)&&String(j.preset.id).startsWith('preset:')?j.preset.id:'preset:'+uid()});if(!pr)throw 0;
   if(PRESETS.has(pr.id))pr.id='preset:'+uid();pr.pos=pr.pos||basePos(C);PRESETS.set(pr.id,pr);savePreset(pr);C.presetId=pr.id;fillPresets();changed();toast(`Preset «${pr.name}» importato`,'ok');}catch(err){toast('File di preset non valido','bad');}};
 function posHit(p){const pp=posOf(activePreset(C),C.layout);if(!pp)return null;for(const [k] of [...POSK].reverse()){const b=pp[k];if(!b)continue;
   if(Math.abs(p.x-(b.x+b.w))<=22&&Math.abs(p.y-(b.y+b.h))<=22)return {k,rs:true};if(inside(p,b))return {k,rs:false};}return null;}

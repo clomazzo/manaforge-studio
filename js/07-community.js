@@ -2,7 +2,7 @@
 /* ---------------- community: repository ---------------- */
 S.repos=[];
 const fixSyms=t=>String(t||'').replace(/\{([WUBRG])([WUBRG])\}/g,'{$1/$2}').replace(/\{([WUBRGC])P\}/g,'{$1/P}').replace(/\{2([WUBRG])\}/g,'{2/$1}');
-function repoImg(o,base){const u=o&&o.image_uris;if(!u)return '';const v=u.png||u.large||u.normal||u.border_crop||u.small||'';try{return v?new URL(v,base).href:'';}catch(e){return '';}}
+function repoImg(o,base){const u=o&&o.image_uris;if(!u)return '';const v=u.png||u.large||u.normal||u.border_crop||u.small||'';if(typeof v!=='string'||!v)return '';if(/^data:image\//i.test(v))return v;try{return webUrl(new URL(v,base).href);}catch(e){return '';}}
 function normRepo(json,url){
   const arr=Array.isArray(json)?json:Array.isArray(json?.data)?json.data:Array.isArray(json?.cards)?json.cards:null;
   if(!arr)throw new Error('il file non contiene un elenco di carte');
@@ -26,32 +26,32 @@ async function addRepo(url){url=url.trim();if(!/^https?:\/\//i.test(url))return 
   const t=toast('Carico il repository…');try{const rp=await loadRepo(url);S.repos.push(rp);await saveRepos();t.remove();toast(`«${rp.name}»: ${rp.cards.length} carte`,'ok');renderRepos();cmSearch();}
   catch(e){t.remove();toast('Repository non caricato: '+e.message,'bad');}}
 function renderRepos(){
-  $('#rpList').innerHTML=S.repos.length?S.repos.map(r=>`<div class="repo" data-r="${esc(r.id)}"><div><b>${esc(r.name)}</b> <span class="mute small">· ${r.cards.length} carte</span><div class="u" title="${esc(r.url)}">${esc(r.url)}</div></div>
+  $('#rpList').innerHTML=S.repos.length?S.repos.map(r=>`<div class="repo" data-r="${esc(r.id)}"><div><b data-noi18n>${esc(r.name)}</b> <span class="mute small">· ${esc(T('{} carte',(r.cards||[]).length))}</span><div class="u" title="${esc(r.url)}" data-noi18n>${esc(r.url)}</div></div>
     <div class="row" style="gap:4px;flex-wrap:nowrap"><button type="button" class="ib" data-rup title="Aggiorna">↻</button><button type="button" class="ib" data-rdel title="Rimuovi">×</button></div></div>`).join(''):'<p class="mute small">Nessun repository aggiunto.</p>';
-  const sel=$('#cmRepo'),cur=sel.value;sel.innerHTML='<option value="">Tutti i repository</option>'+S.repos.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');sel.value=S.repos.some(r=>r.id===cur)?cur:'';
+  const sel=$('#cmRepo'),cur=sel.value;sel.dataset.noi18n='';sel.innerHTML='<option value="">'+esc(T('Tutti i repository'))+'</option>'+S.repos.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');sel.value=S.repos.some(r=>r.id===cur)?cur:'';
   if(!$('#exBase').value){const gh=/\.github\.io$/.test(location.hostname);$('#exBase').value=gh?location.origin+location.pathname.replace(/[^/]*$/,'')+'community/':'';}
   const sel2=new Set($$('#exCards input:checked').map(i=>i.value));
-  $('#exCards').innerHTML=S.cards.length?S.cards.map(c=>`<label class="chk small"><input type="checkbox" value="${esc(c.id)}" ${sel2.size&&!sel2.has(c.id)?'':'checked'}>${esc(c.name)}</label>`).join(''):'<p class="mute small">Nessuna carta salvata da pubblicare.</p>';
+  $('#exCards').innerHTML=S.cards.length?S.cards.map(c=>`<label class="chk small" data-noi18n><input type="checkbox" value="${esc(c.id)}" ${sel2.size&&!sel2.has(c.id)?'':'checked'}>${esc(c.name)}</label>`).join(''):'<p class="mute small">Nessuna carta salvata da pubblicare.</p>';
   if(!$('#cmGrid').children.length)cmSearch();}
 let CM=[];
 function cmSearch(){const q=nrm($('#cmQ').value),rid=$('#cmRepo').value;const terms=q.split(/\s+/).filter(Boolean);
   CM=[];for(const r of S.repos){if(rid&&r.id!==rid)continue;for(const c of r.cards){const hay=nrm(`${c.name} ${c.type} ${c.text}`);if(terms.every(t=>hay.includes(t)))CM.push({r,c});}}
   const shown=CM.slice(0,300);
   $('#cmInfo').textContent=S.repos.length?T('{} carte',CM.length)+(CM.length>shown.length?T(', mostrate le prime {}',shown.length):'')+T('. Clicca una carta per i dettagli.'):'Aggiungi un repository a destra per cercare tra le sue carte.';
-  $('#cmGrid').innerHTML=shown.map(({r,c},i)=>`<div class="tile" data-i="${i}" tabindex="0"><img loading="lazy" src="${esc(c.faces[0].img)}" alt="${esc(c.name)}"><div class="tact"><button type="button" class="btn sm pri" data-add="${i}">+ Lista</button></div><span>${esc(c.name)} · ${esc(r.name)}</span></div>`).join('');}
+  $('#cmGrid').innerHTML=shown.map(({r,c},i)=>`<div class="tile" data-i="${i}" tabindex="0"><img loading="lazy" src="${esc(c.faces[0].img)}" alt="${esc(c.name)}"><div class="tact"><button type="button" class="btn sm pri" data-add="${i}">+ Lista</button></div><span data-noi18n>${esc(c.name)} · ${esc(r.name)}</span></div>`).join('');}
 const repoEntry=(r,c)=>({kind:'repo',repoId:r.id,cardId:c.id,name:c.name,set:r.name,tl:c.type,cmc:cmcOf(c.cost),ci:c.colors,faces:c.faces.map(f=>({name:f.name,png:f.img,normal:f.img}))});
 async function repoToCard(r,c){const d=DEF();Object.assign(d,{name:c.name,cost:c.cost,type:c.type,rules:c.text,flavor:c.flavor,pt:c.pt,loyalty:String(c.loyalty||''),colors:c.colors,layout:'none',artist:'',collector:'',setCode:'',legendary:/legendary|leggendari/i.test(c.type)});
   try{d.art=await urlToData(c.faces[0].img);}catch(e){d.art=c.faces[0].img;}return d;}
 function openRepoCard(r,c){
   const m=modal(`<div class="det"><div class="detimg">${c.faces.map(f=>`<img src="${esc(f.img)}" alt="${esc(f.name)}">`).join('')}</div><div class="detinfo">
-    <h3>${esc(c.name)}</h3><p class="mute small" style="margin:0">Dal repository «${esc(r.name)}»</p>
-    <p class="pre">${esc([c.cost,c.type,c.text,c.pt,c.flavor].filter(Boolean).join('\n'))}</p>
+    <h3 data-noi18n>${esc(c.name)}</h3><p class="mute small" style="margin:0">${esc(T('Dal repository «{}»',r.name))}</p>
+    <p class="pre" data-noi18n>${esc([c.cost,c.type,c.text,c.pt,c.flavor].filter(Boolean).join('\n'))}</p>
     <div class="row"><select class="in sm listSel" style="width:auto"></select><input type="number" class="in sm" value="1" min="1" max="99" data-q aria-label="Quantità"><button type="button" class="btn pri sm" data-a>Aggiungi alla lista</button></div>
     <div class="row"><button type="button" class="btn sm" data-e>Apri nell'editor</button><a class="btn sm ghost" href="${esc(c.faces[0].img)}" target="_blank" rel="noopener">Immagine ↗</a></div>
     <p class="mute small" style="margin:0">Nell'editor si apre con l'impaginazione «Nulla»: l'immagine così com'è. I testi sono già compilati, se vuoi ridisegnarla con una cornice.</p></div></div>`,{wide:true});
   fillListSelects(m.el);
   $('[data-a]',m.el).onclick=()=>addToList($('.listSel',m.el).value,repoEntry(r,c),Math.max(1,parseInt($('[data-q]',m.el).value)||1));
-  $('[data-e]',m.el).onclick=async()=>{m.close();C=await repoToCard(r,c);dirty=true;fillForm();histReset();requestRender();saveDraft();go('editor');};}
+  $('[data-e]',m.el).onclick=async()=>{if(dirty&&!(await confirmBox('Scartare le modifiche nell\'editor?','Apri')))return;m.close();C=await repoToCard(r,c);dirty=true;fillForm();histReset();requestRender();saveDraft();go('editor');};}
 $('#cmForm').onsubmit=e=>{e.preventDefault();cmSearch();};
 $('#cmQ').addEventListener('input',()=>{clearTimeout(cmSearch.t);cmSearch.t=setTimeout(cmSearch,200);});
 $('#cmRepo').onchange=cmSearch;

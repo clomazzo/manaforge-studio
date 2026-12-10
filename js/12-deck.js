@@ -31,7 +31,7 @@ function renderDeck(){const box=$('#deckBody');if(!box||!$('#deckBox').open)retu
     <div class="curve">${cur.map(v=>`<div style="height:${v/mx*100}%"><span>${v||''}</span></div>`).join('')}</div><div class="curvel">${['0','1','2','3','4','5','6','7+'].map(t=>`<span>${t}</span>`).join('')}</div>
     <p class="small" style="margin:10px 0 0">Colori: ${Object.entries(cc).filter(([,v])=>v).map(([k,v])=>`${{W:'bianco',U:'blu',B:'nero',R:'rosso',G:'verde',C:'incolore'}[k]} ${v}`).join(' · ')}</p>
     <table class="dk">${legRows}</table>
-    <div class="row" style="margin-top:10px"><label class="small mute">Comandante</label><select class="in sm" id="cmdSel" style="width:auto"><option value="">Nessuno</option>${cands.map(e=>`<option value="${e.uid}" ${e.uid===l.commander?'selected':''}>${esc(e.name)}</option>`).join('')}</select></div>${cmdHtml}
+    <div class="row" style="margin-top:10px"><label class="small mute">Comandante</label><select class="in sm" id="cmdSel" style="width:auto" data-noi18n><option value="">Nessuno</option>${cands.map(e=>`<option value="${esc(e.uid)}" ${e.uid===l.commander?'selected':''}>${esc(e.name)}</option>`).join('')}</select></div>${cmdHtml}
     <p class="small" style="margin:10px 0 0">Valore stimato degli originali: <b>${eur?'€ '+eur.toFixed(2).replace('.',','):'—'}</b>${usd?` + $ ${usd.toFixed(2)}`:''}${miss?` <span class="mute">· ${miss} carte senza prezzo</span>`:''} <span class="mute">(prezzi Scryfall)</span></p>
     <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="deckRefresh">Aggiorna dati e prezzi da Scryfall</button></div>`;
   $('#cmdSel').onchange=async e=>{l.commander=e.target.value;await saveList(l);renderDeck();};
@@ -48,9 +48,10 @@ function defaultBack(){if(S.backImg)return S.backImg;const c=document.createElem
 $('#lTTS').onclick=async()=>{const l=curList();const btn=$('#lTTS');btn.disabled=true;const t=toast('Preparo i fogli per Tabletop Simulator…');
   try{const cards=[];for(const e of l.entries){const im=entryImages(e)[0];if(im)for(let q=0;q<e.qty;q++)cards.push({src:im,name:e.kind==='sf'&&e.en?e.en:e.name,e});}
     if(!cards.length)throw new Error('nessuna carta con immagine');
-    const CWc=409,CHc=571,COLS=10,ROWS=7,PER=69,files=[],cache=new Map();
+    const CWc=409,CHc=571,COLS=10,ROWS=7,PER=69,files=[],cache=new Map(),fails=new Set();
     for(let s=0;s*PER<cards.length;s++){const part=cards.slice(s*PER,(s+1)*PER);const cv=document.createElement('canvas');cv.width=CWc*COLS;cv.height=CHc*ROWS;const x=cv.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,cv.width,cv.height);
-      for(const [i,cd] of part.entries()){t.textContent=`Preparo i fogli… ${s*PER+i+1}/${cards.length}`;let im=cache.get(cd.src);if(!im){im=await loadImg(cd.src);cache.set(cd.src,im);}x.drawImage(im,(i%COLS)*CWc,Math.floor(i/COLS)*CHc,CWc,CHc);}
+      for(const [i,cd] of part.entries()){t.textContent=`Preparo i fogli… ${s*PER+i+1}/${cards.length}`;let im=cache.get(cd.src);if(im===undefined){im=await loadImg(cd.src).catch(()=>null);cache.set(cd.src,im);}const px=(i%COLS)*CWc,py=Math.floor(i/COLS)*CHc;
+        if(im)x.drawImage(im,px,py,CWc,CHc);else{fails.add(cd.name);x.fillStyle='#333';x.fillRect(px+4,py+4,CWc-8,CHc-8);x.fillStyle='#fff';x.textAlign='center';x.font='bold 26px Inter, sans-serif';x.fillText(cd.name.slice(0,28),px+CWc/2,py+CHc/2);}}
       files.push({name:`foglio-${s+1}-${part.length}-carte.jpg`,data:dataBytes(cv.toDataURL('image/jpeg',.88))});}
     const back=defaultBack();files.push({name:'retro.jpg',data:await imgJpegBytes(back,CWc*2,CHc*2)});
     const web=l.entries.every(e=>e.kind!=='custom'&&entryImages(e).every(u=>/^https?:/.test(u)));let json='';
@@ -63,7 +64,7 @@ $('#lTTS').onclick=async()=>{const l=curList();const btn=$('#lTTS');btn.disabled
     files.push({name:'LEGGIMI.txt',data:new TextEncoder().encode(T(`Mazzo «${l.name}» per Tabletop Simulator (${cards.length} carte).\r\n\r\n`)+
       (json?T(`MODO RAPIDO: copia ${fname(l.name)}.json nella cartella degli oggetti salvati di Tabletop Simulator\r\n(Documenti/My Games/Tabletop Simulator/Saves/Saved Objects) e caricalo da Oggetti > Oggetti salvati.\r\nLe immagini vengono scaricate da Scryfall al caricamento.\r\n\r\n`):'')+
       T(`CON I FOGLI: in Tabletop Simulator scegli Oggetti > Componenti > Personalizzati > Mazzo.\r\nFaccia: un file foglio-*.jpg · Retro: retro.jpg · Larghezza 10 · Altezza 7 · Numero: il numero nel nome del file · Retro nascosto: sì.\r\nRipeti per ogni foglio.\r\n`))});
-    download(makeZip(files),fname(l.name)+' - Tabletop Simulator.zip');toast('Pacchetto per Tabletop Simulator pronto','ok');}
+    download(makeZip(files),fname(l.name)+' - Tabletop Simulator.zip');toast(fails.size?T('Pacchetto pronto, ma {} immagini non erano scaricabili: al loro posto c\'è il nome della carta ({})',fails.size,[...fails].slice(0,5).join(', ')):T('Pacchetto per Tabletop Simulator pronto'),fails.size?'bad':'ok');}
   catch(e){toast('Esportazione non riuscita: '+(e.message||e),'bad');}t.remove();btn.disabled=false;};
 
 /* ---- Cockatrice ---- */
@@ -89,7 +90,16 @@ $('#lCock').onclick=async()=>{const l=curList();const btn=$('#lCock');btn.disabl
 const b64u=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
 async function zipText(txt){if(!window.CompressionStream)return 'j'+b64u(new TextEncoder().encode(txt));const buf=await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();return 'z'+b64u(new Uint8Array(buf));}
-async function unzipText(code){const kind=code[0],b=unb64u(code.slice(1));if(kind==='j')return new TextDecoder().decode(b);return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();}
+const SHARE_MAX=2e6;
+async function unzipText(code){const kind=code[0],b=unb64u(code.slice(1));if(kind==='j'){if(b.length>SHARE_MAX)throw new Error('too big');return new TextDecoder().decode(b);}if(kind!=='z')throw new Error('bad kind');
+  const rd=new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),parts=[];let n=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;n+=value.length;if(n>SHARE_MAX){rd.cancel().catch(()=>{});throw new Error('too big');}parts.push(value);}return await new Blob(parts).text();}
+/* una lista condivisa arriva da un link: niente di quello che contiene è affidabile */
+function cleanShared(d){if(!isObj(d)||d.v!==1||!Array.isArray(d.e))throw new Error('bad');const e=[];
+  for(const x of d.e.slice(0,2000)){if(!Array.isArray(x))continue;
+    if(x[0]===0&&typeof x[1]==='string'&&/^[0-9a-f]{1,32}$/i.test(x[1]))e.push([0,x[1].toLowerCase(),toQty(x[2])]);
+    else if(x[0]===1&&typeof x[1]==='string'&&Array.isArray(x[3])){const urls=x[3].slice(0,2).map(webUrl).filter(Boolean);if(urls.length)e.push([1,x[1].slice(0,300),toQty(x[2]),urls,str(x[4],300)]);}}
+  return {v:1,n:str(d.n,200)||T('Lista condivisa'),e};}
 async function packList(l){const e=[];let skipped=0;
   for(const x of l.entries){if(x.kind==='sf')e.push([0,x.sfId.replace(/-/g,''),x.qty]);
     else if(x.kind!=='custom'&&(x.faces||[]).length&&x.faces.every(f=>/^https?:/.test(f.png||f.normal||'')))e.push([1,x.name,x.qty,x.faces.map(f=>f.png||f.normal),x.set||'']);
@@ -103,9 +113,9 @@ $('#lShare').onclick=async()=>{const l=curList();const {code,skipped}=await pack
   $('[data-cp]',m.el).onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copiato','ok');}catch(e){$('input',m.el).select();}};
   try{await loadScript('vendor/qrcode.js',QR_SRI);if(url.length<2900){const q=qrcode(0,'L');q.addData(url);q.make();$('[data-qr]',m.el).innerHTML=q.createSvgTag(4,8)+'<p class="small mute" style="width:100%;text-align:center">Inquadralo con l\'iPad o il telefono per aprire la lista lì.</p>';}
     else $('[data-qr]',m.el).innerHTML='<p class="small mute">La lista è troppo lunga per un codice QR: usa il link.</p>';}catch(e){}};
-async function openShared(code){let d;try{d=JSON.parse(await unzipText(code));if(d.v!==1)throw 0;}catch(e){return toast('Link di condivisione non valido o incompleto','bad');}
-  const n=d.e.reduce((a,x)=>a+x[2],0);
-  const m=modal(`<h3>Lista condivisa</h3><p>«${esc(d.n)}» · ${n} carte</p><p class="small mute">Le carte di Scryfall vengono scaricate al momento dell'importazione.</p><div class="row end"><button type="button" class="btn ghost" data-c>Annulla</button><button type="button" class="btn pri" data-i>Importa come nuova lista</button></div>`);
+async function openShared(code){let d;try{d=cleanShared(JSON.parse(await unzipText(code)));if(!d.e.length)throw 0;}catch(e){return toast('Link di condivisione non valido o incompleto','bad');}
+  const n=d.e.reduce((a,x)=>a+x[2],0);if(document.querySelector('.ov [data-shared]'))return;
+  const m=modal(`<h3 data-shared>Lista condivisa</h3><p>«${esc(d.n)}» · ${n} carte</p><p class="small mute">Le carte di Scryfall vengono scaricate al momento dell'importazione.</p><div class="row end"><button type="button" class="btn ghost" data-c>Annulla</button><button type="button" class="btn pri" data-i>Importa come nuova lista</button></div>`);
   $('[data-c]',m.el).onclick=()=>m.close();
   $('[data-i]',m.el).onclick=async e=>{e.target.disabled=true;e.target.textContent='Importo…';const l={id:uid(),name:d.n+' (condivisa)',entries:[],created:Date.now()};
     const ids=d.e.filter(x=>x[0]===0).map(x=>x[1].replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5'));const found=new Map();
