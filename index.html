@@ -21,7 +21,7 @@
 </head>
 <body>
 <header>
-  <div class="logo">ManaForge Studio<small>carte Magic &amp; proxy · v1.3</small></div>
+  <div class="logo">ManaForge Studio<small>carte Magic &amp; proxy · v1.4</small></div>
   <nav>
     <a href="#editor" data-v="editor">Editor</a>
     <a href="#scryfall" data-v="scryfall">Database Scryfall</a>
@@ -221,11 +221,10 @@
       <input id="sfQ" class="in grow" list="sfAc" placeholder="Nome della carta o sintassi Scryfall, es.  t:dragon c:r   oppure   lang:it fulmine">
       <datalist id="sfAc"></datalist>
       <select id="sfLang" class="in" aria-label="Lingua preferita delle stampe"></select>
-      <select id="sfKind" class="in" aria-label="Cosa cercare"><option value="cards">Carte</option><option value="tokens">Pedine (token)</option><option value="all">Tutto: carte, pedine, emblemi, piani…</option></select>
+      <select id="sfKind" class="in" aria-label="Cosa cercare"><option value="cards">Carte</option><option value="tokens">Pedine (token)</option><option value="all">Tutto: carte, pedine, emblemi, piani…</option><option value="sets">Set e drop Secret Lair</option></select>
       <select id="sfUnique" class="in"><option value="cards">Una per carta</option><option value="prints">Tutte le stampe</option><option value="art">Illustrazioni diverse</option></select>
       <select id="sfOrder" class="in"><option value="name">Nome</option><option value="released">Data</option><option value="set">Espansione</option><option value="rarity">Rarità</option><option value="edhrec">Popolarità EDH</option><option value="cmc">Valore di mana</option></select>
       <button class="btn pri">Cerca</button>
-      <button type="button" class="btn" id="sfSetBtn" title="Sfoglia i set di Scryfall, comprese le Secret Lair">Set…</button>
     </form>
     <div class="row"><span class="mute small">Aggiungi a:</span><select class="in sm listSel" id="sfList" style="width:auto"></select><button type="button" class="btn sm" id="deckBtn">Importa una lista di carte (decklist)…</button><button type="button" class="btn sm" id="sfAddAll" hidden>Aggiungi tutti i risultati</button></div>
   </div>
