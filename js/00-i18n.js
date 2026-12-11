@@ -711,7 +711,31 @@ const I18N={
 "Esportazione bloccata da un'immagine presa da un link (CORS). Caricala come file.":"Export blocked by an image taken from a link (CORS). Upload it as a file.",
 "Questa carta ha la cornice trasparente: la vecchia illustrazione si vede anche sotto la cornice e il testo, e dall'immagine non si può separare. Per un risultato pulito usa «Rifalla nell'editor»: ricostruisco la carta con i suoi testi e una cornice trasparente, con la tua illustrazione sotto.":"This card has a transparent frame: the old art shows under the frame and the text too, and it can't be separated from the image. For a clean result use “Rebuild in the editor”: I rebuild the card with its texts and a transparent frame, with your art underneath.",
 "Ricostruisce la carta nell'editor di ManaForge, con i suoi testi e la nuova illustrazione":"Rebuilds the card in the ManaForge editor, with its texts and the new art",
-"Rifalla nell'editor":"Rebuild in the editor"
+"Rifalla nell'editor":"Rebuild in the editor",
+"Importazione del backup non riuscita:":"Backup import failed:",
+" · {} font":" · {} fonts",
+"Pacchetto pronto, ma {} immagini non erano scaricabili: al loro posto c'è il nome della carta ({})":"Package ready, but {} images could not be downloaded: the card name is shown in their place ({})",
+"Modificate su due dispositivi: {}. La versione meno recente è tra le versioni precedenti della carta (↺).":"Edited on two devices: {}. The older version is among the card's previous versions (↺).",
+"Vedi":"Show",
+"Permesso non concesso: la sincronizzazione resta in pausa.":"Permission not granted: sync stays paused.",
+"Il sito risponde {}: a questo indirizzo non c'è un'immagine.":"The site answers {}: there is no image at this address.",
+"L'indirizzo non porta a un'immagine (forse è la pagina che la contiene: copia l'indirizzo dell'immagine).":"The address does not lead to an image (it may be the page containing it: copy the image address).",
+"Immagine non raggiungibile: controlla l'indirizzo.":"Image unreachable: check the address.",
+"nel file non ci sono carte con immagine ({} voci lette)":"the file has no cards with an image ({} entries read)",
+"Indirizzo non valido":"Invalid address",
+"Da questa pagina (https) il browser blocca i repository in http: serve un indirizzo https://":"From this page (https) the browser blocks http repositories: an https:// address is needed",
+"Hai già importato questa lista: «{}». Importandola di nuovo ne crei una copia.":"You already imported this list: “{}”. Importing it again creates a copy.",
+"Aggiunte {} carte":"Added {} cards",
+" e {} pedine":" and {} tokens",
+"Non trovate ({}):":"Not found ({}):",
+"Scryfall non ha risposto ({}): {} righe non controllate, riprova più tardi:":"Scryfall did not answer ({}): {} lines not checked, try again later:",
+"Importate {} carte; {} righe non controllate perché Scryfall non ha risposto":"Imported {} cards; {} lines not checked because Scryfall did not answer",
+"Importate {} carte":"Imported {} cards",
+"{} carte, {} diverse":"{} cards, {} unique",
+"{} carte personali non sono incluse: le loro immagini sono solo su questo dispositivo. Pubblicale dalla sezione Community per condividerle.":"{} custom cards are not included: their images exist only on this device. Publish them from the Community section to share them.",
+"La busta è vuota: indica almeno una carta tra comuni, non comuni e rare":"The booster is empty: set at least one card among commons, uncommons and rares",
+"ATTENZIONE: alla scala {}% la carta non entra nel foglio":"WARNING: at {}% scale the card does not fit on the sheet",
+"Alla scala {}% la carta non entra nel foglio: riduci la scala o scegli un foglio più grande.":"At {}% scale the card does not fit on the sheet: lower the scale or choose a larger sheet."
 };
 const I18N_N=new Map(),I18N_P=[];
 const _n=s=>String(s).replace(/\s+/g,' ').trim();
@@ -737,7 +761,7 @@ if(LANG==='en'){
     if(n.nodeType===3){const p=n.parentElement;if(!p||p.closest(SKIP))return;const t=n.nodeValue;if(!/[A-Za-zÀ-ÿ]/.test(t)||DONE.get(n)===t)return;const v=_tr(t);
       if(v!=null&&v!==_n(t)){const m=t.match(/^(\s*)[\s\S]*?(\s*)$/);n.nodeValue=m[1]+v+m[2];DONE.set(n,n.nodeValue);}}
     else if(n.nodeType===1){if(n.matches(SKIP))return;for(const a of ATTRS)trAttr(n,a);for(let c=n.firstChild;c;c=c.nextSibling)trNode(c);}};
-  const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(trNode);else if(m.type==='characterData')trNode(m.target);else trAttr(m.target,m.attributeName);}});
+  const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(trNode);else if(m.type==='characterData')trNode(m.target);else if(!m.target.closest(SKIP))trAttr(m.target,m.attributeName);}});
   document.addEventListener('DOMContentLoaded',()=>{document.title=T(document.title);trNode(document.body);
     mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});});
 }

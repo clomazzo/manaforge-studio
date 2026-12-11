@@ -23,7 +23,8 @@ $('#infoBtn').onclick=async()=>{let st='';try{const e=await navigator.storage?.e
 let view='editor';
 function go(v){location.hash=v;}
 function route(){if(location.hash.startsWith('#share=')){const code=location.hash.slice(7);history.replaceState(null,'',location.pathname+location.search+'#collezione');setTimeout(()=>openShared(code),0);}
-  const v=(location.hash.slice(1)||'editor');view=['editor','scryfall','community','collezione','set','stampa'].includes(v)?v:'editor';
+  const VIEWS=['editor','scryfall','community','collezione','set','stampa'];let h=location.hash.slice(1);try{h=decodeURIComponent(h);}catch(e){}let v=h.toLowerCase().split(/[?#&/]/)[0]||'editor';if(!VIEWS.includes(v))v='editor';view=v;
+  if(location.hash&&location.hash!=='#'+v&&!location.hash.startsWith('#share='))history.replaceState(null,'',location.pathname+location.search+'#'+v);
   $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+view));$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
   if(view==='stampa')renderPrint();if(view==='community')renderRepos();if(view==='set')renderSets();if(view==='collezione'){refreshMy();refreshLists();}if(view==='editor')requestRender();}
 addEventListener('hashchange',route);
@@ -33,8 +34,8 @@ addEventListener('hashchange',route);
   await store.open();
   try{for(const k of (await store.all('kv'))){if(k.id==='draft'&&k.card)C=mergeCard(k.card);if(k.id==='print')Object.assign(S.print,k.v);if(k.id==='prefs')Object.assign(S.prefs,k.v);if(k.id==='backimg'){S.backImg=k.v||'';S.backDesign=k.design||null;}if(k.id==='cur')S.cur=k.v;
     if(k.id.startsWith('preset:'))PRESETS.set(k.id,k);
-    if(k.id.startsWith('set:'))S.sets.push(k);
-    if(k.id==='repos'&&Array.isArray(k.list)){S.repos=k.list;S.reposAt=k.at||0;}if(k.id==='tomb')S.tomb=k.v||{};if(k.id==='synch')SYNC.h=k.h;
+    if(k.id.startsWith('set:')){const st=cleanSet(k);if(st)S.sets.push(st);}
+    if(k.id==='repos'&&Array.isArray(k.list)){S.repos=k.list;S.reposAt=k.at||0;}if(k.id==='tomb')S.tomb=k.v||{};if(k.id==='synch')SYNC.h=k.h;if(k.id==='syncbase'&&isObj(k.v)&&isObj(k.v.ids))SYNC.base={ids:k.v.ids,lists:isObj(k.v.lists)?k.v.lists:{}};
     if(k.id.startsWith('font:')){try{const ff=new FontFace(k.name,k.buf);await ff.load();document.fonts.add(ff);S.fonts.push(k.name);}catch(e){}}}}catch(e){}
   S.cards=await store.all('cards').catch(()=>[]);S.lists=await store.all('lists').catch(()=>[]);S.lists.sort((a,b)=>(a.created||0)-(b.created||0));
   await ensureList();

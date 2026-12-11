@@ -13,20 +13,23 @@ function sfFaces(c){if(c.image_uris)return [{name:c.printed_name||c.name,png:c.i
   return (c.card_faces||[]).filter(f=>f.image_uris).map(f=>({name:f.printed_name||f.name,png:f.image_uris.png,normal:f.image_uris.normal,art:f.image_uris.art_crop}));}
 const sfEntry=c=>({kind:'sf',sfId:c.id,name:c.printed_name||c.name,set:c.set,num:c.collector_number,lang:c.lang,tl:c.type_line||c.card_faces?.[0]?.type_line||'',cmc:c.cmc??0,ci:c.color_identity||c.colors||[],en:c.name,leg:c.legalities||null,eur:c.prices?.eur??null,usd:c.prices?.usd??null,ot:c.oracle_text||(c.card_faces||[]).map(f=>f.oracle_text||'').join('\n'),
   tokens:(c.all_parts||[]).filter(p=>p.component==='token'&&p.id!==c.id).map(p=>({id:p.id,name:p.name,uri:p.uri})),faces:sfFaces(c).map(({name,png,normal})=>({name,png,normal}))});
-function sfTiles(list,start){return list.map((c,i)=>{const f=sfFaces(c)[0];return `<div class="tile" data-i="${start+i}" tabindex="0"><img loading="lazy" src="${esc(f?.normal||'')}" alt="${esc(c.name)}"><div class="tact"><button type="button" class="btn sm pri" data-add="${start+i}">+ Lista</button></div><span>${esc(c.printed_name||c.name)} · ${esc(c.set.toUpperCase())}</span></div>`;}).join('');}
+function sfTiles(list,start){return list.map((c,i)=>{const f=sfFaces(c)[0];return `<div class="tile" data-i="${start+i}" tabindex="0"><img loading="lazy" src="${esc(f?.normal||'')}" alt="${esc(c.name)}"><div class="tact"><button type="button" class="btn sm pri" data-add="${start+i}">+ Lista</button></div><span data-noi18n>${esc(c.printed_name||c.name)} · ${esc(String(c.set||'').toUpperCase())}</span></div>`;}).join('');}
 async function sfSearch(more){
-  const info=$('#sfInfo');try{let r;
+  const info=$('#sfInfo'),seq=more?sfSearch.seq:(sfSearch.seq=(sfSearch.seq||0)+1);if(more&&sfSearch.busy)return;sfSearch.busy=!!more;try{let r;
     if(more&&S.sfNext)r=await sfGet(S.sfNext);
+    else if(more)return;
     else{let q=$('#sfQ').value.trim();const kind=$('#sfKind').value;if(!q&&kind!=='tokens')return;info.textContent='Cerco…';$('#sfGrid').innerHTML='';S.sf=[];
       if(kind==='tokens'&&!/\b(t|type):token\b/i.test(q))q=(q?q+' ':'')+'t:token';
       const L=S.prefs.lang,url=qq=>`/cards/search?q=${encodeURIComponent(qq)}&unique=${$('#sfUnique').value}&order=${$('#sfOrder').value}&include_multilingual=${/lang:/.test(qq)}&include_extras=${kind!=='cards'}`;
       S.sfNote='';if(L&&!/\blang:/i.test(q)){try{r=await sfGet(url(q+' lang:'+L));}catch(e){if(e.status!==404)throw e;S.sfNote=`Nessuna stampa in ${LANGN[L]}: mostro tutte. `;}}
       if(!r)r=await sfGet(url(q));}
+    if(seq!==sfSearch.seq)return;
     const start=S.sf.length;S.sf.push(...r.data);S.sfNext=r.has_more?r.next_page:null;
     $('#sfGrid').insertAdjacentHTML('beforeend',sfTiles(r.data,start));
     info.textContent=(S.sfNote||'')+T('{} risultati',r.total_cards)+(S.sf.length<r.total_cards?T(' · mostrati {}',S.sf.length):'')+T('. Clicca una carta per dettagli, stampe alternative e modifica.');
     $('#sfMore').hidden=!S.sfNext;}
-  catch(e){info.textContent=sfErr(e);$('#sfMore').hidden=true;}}
+  catch(e){if(seq===sfSearch.seq){info.textContent=sfErr(e);$('#sfMore').hidden=true;}}
+  finally{if(more)sfSearch.busy=false;}}
 $('#sfLang').innerHTML=LANGS.map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 $('#sfLang').onchange=e=>{S.prefs.lang=e.target.value;savePrefs();if($('#sfQ').value.trim())sfSearch(false);};
 $('#sfForm').onsubmit=e=>{e.preventDefault();sfSearch(false);};
@@ -40,15 +43,15 @@ function openSF(c){
   const faces=sfFaces(c),main=c.card_faces&&!c.oracle_text?c.card_faces:[c];
   const txt=main.map(f=>[f.printed_name||f.name,f.mana_cost,f.printed_type_line||f.type_line,f.printed_text||f.oracle_text,f.power!=null?f.power+'/'+f.toughness:f.loyalty?'Fedeltà '+f.loyalty:''].filter(Boolean).join('\n')).join('\n\n— — —\n\n');
   const m=modal(`<div class="det"><div class="detimg">${faces.map(f=>`<img src="${esc(f.normal)}" alt="${esc(f.name)}">`).join('')}</div><div class="detinfo">
-    <h3>${esc(c.printed_name||c.name)}</h3><p class="mute small" style="margin:0">${esc(c.set_name)} (${esc(c.set.toUpperCase())}) · n. ${esc(c.collector_number)} · ${esc(c.lang)} · ${esc(c.rarity)} · illustrata da ${esc(c.artist||'—')}</p>
-    <p class="pre">${esc(txt)}</p>
+    <h3 data-noi18n>${esc(c.printed_name||c.name)}</h3><p class="mute small" style="margin:0">${esc(c.set_name)} (${esc(c.set.toUpperCase())}) · n. ${esc(c.collector_number)} · ${esc(c.lang)} · ${esc(c.rarity)} · illustrata da ${esc(c.artist||'—')}</p>
+    <p class="pre" data-noi18n>${esc(txt)}</p>
     ${(c.all_parts||[]).some(p=>p.component==='token'&&p.id!==c.id)?`<div class="row"><span class="mute small">Pedine che crea:</span>${c.all_parts.filter(p=>p.component==='token'&&p.id!==c.id).map(p=>`<button type="button" class="btn sm" data-tok="${esc(p.id)}">+ ${esc(p.name)}</button>`).join('')}</div>`:''}
     <div class="row"><select class="in sm listSel" style="width:auto"></select><input type="number" class="in sm" value="1" min="1" max="99" data-q aria-label="Quantità"><button type="button" class="btn pri sm" data-a>Aggiungi alla lista</button></div>
     <div class="row"><button type="button" class="btn sm" data-p>Scegli un'altra stampa</button><button type="button" class="btn sm" data-e>Apri nell'editor</button><button type="button" class="btn sm" data-sw>Sostituisci illustrazione</button><a class="btn sm ghost" href="${esc(c.scryfall_uri)}" target="_blank" rel="noopener">Scryfall ↗</a></div></div></div>`,{wide:true});
   fillListSelects(m.el);
   $('[data-a]',m.el).onclick=()=>{addToList($('.listSel',m.el).value,sfEntry(c),Math.max(1,parseInt($('[data-q]',m.el).value)||1));};
   m.el.addEventListener('click',async ev=>{const b=ev.target.closest('[data-tok]');if(!b)return;b.disabled=true;try{const t=await sfGet('/cards/'+encodeURIComponent(b.dataset.tok));await addToList($('.listSel',m.el).value,sfEntry(t));}catch(err){toast(sfErr(err),'bad');}b.disabled=false;});
-  $('[data-e]',m.el).onclick=async()=>{toast('Importo nell\'editor…');m.close();C=await sfToCard(c);dirty=true;fillForm();histReset();requestRender();saveDraft();go('editor');};
+  $('[data-e]',m.el).onclick=async()=>{if(dirty&&!(await confirmBox('Scartare le modifiche nell\'editor?','Apri')))return;toast('Importo nell\'editor…');m.close();C=await sfToCard(c);dirty=true;fillForm();histReset();requestRender();saveDraft();go('editor');};
   $('[data-p]',m.el).onclick=()=>openPrints(c,m);
   $('[data-sw]',m.el).onclick=()=>{m.close();openArtSwap(c);};}
 /* popup grande con tutte le stampe di una carta */
@@ -66,7 +69,7 @@ async function openPrints(c,parent){
     list.sort((a,b)=>o==='set'?a.p.set_name.localeCompare(b.p.set_name):o==='old'?String(a.p.released_at).localeCompare(String(b.p.released_at)):String(b.p.released_at).localeCompare(String(a.p.released_at)));
     $('[data-n]',m.el).textContent=T('{} stampe',list.length)+(list.length!==all.length?T(' su {} caricate',all.length):'')+(next?T(' (ce ne sono altre)'):'')+T(". Clicca un'immagine per sceglierla.");
     g.innerHTML=list.map(({p,i})=>{const f=sfFaces(p);return `<figure class="pcard${p.id===c.id?' cur':''}${f.length>1?' dfc':''}"><button type="button" class="pimg" data-pick="${i}" aria-label="Scegli ${esc(p.set_name)}">${f.map(x=>`<img loading="lazy" src="${esc(x.normal)}" alt="">`).join('')}</button>
-      <figcaption><b>${esc(p.set_name)}</b><span>${esc([p.set.toUpperCase(),'n. '+p.collector_number,p.lang,year(p),p.finishes?.includes('foil')&&!p.finishes.includes('nonfoil')?'solo foil':'',p.full_art?'full art':'',p.border_color==='borderless'?'borderless':''].filter(Boolean).join(' · '))}</span>
+      <figcaption><b data-noi18n>${esc(p.set_name)}</b><span>${esc([p.set.toUpperCase(),'n. '+p.collector_number,p.lang,year(p),p.finishes?.includes('foil')&&!p.finishes.includes('nonfoil')?'solo foil':'',p.full_art?'full art':'',p.border_color==='borderless'?'borderless':''].filter(Boolean).join(' · '))}</span>
       <span class="row" style="gap:6px;margin-top:4px"><button type="button" class="btn sm pri" data-pick="${i}">Scegli</button><button type="button" class="btn sm" data-qa="${i}">+ Lista</button>${p.id===c.id?'<span class="mute small">attuale</span>':''}</span></figcaption></figure>`;}).join('')||'<div class="empty" style="grid-column:1/-1">Nessuna stampa con questi filtri.</div>';};
   const langs=()=>{const sel=$('[data-l]',m.el),cur=sel.value;const ls=[...new Set(all.map(p=>p.lang))].sort();sel.innerHTML='<option value="">Tutte le lingue</option>'+ls.map(l=>`<option value="${esc(l)}">${esc(l.toUpperCase())}</option>`).join('');sel.value=ls.includes(cur)?cur:'';};
   const load=async url=>{try{let r=await sfGet(url);all=all.concat(r.data);let n=0;while(r.has_more&&n++<2){r=await sfGet(r.next_page);all=all.concat(r.data);}next=r.has_more?r.next_page:null;langs();draw();$('[data-more]',m.el).hidden=!next;}
@@ -98,22 +101,26 @@ $('#deckBtn').onclick=()=>{
     <form><textarea class="in" rows="12" placeholder="4 Lightning Bolt&#10;1 Sol Ring (C21) 263&#10;1 Delver of Secrets"></textarea><div class="row"><span class="mute small">Nella lista</span><select class="in sm listSel" style="width:auto"></select>${S.prefs.lang&&S.prefs.lang!=='en'?`<label class="chk small"><input type="checkbox" data-lp checked>Usa le stampe in ${esc(LANGN[S.prefs.lang])} quando esistono</label>`:''}<label class="chk small"><input type="checkbox" data-tk>Aggiungi anche le pedine collegate</label><span class="grow"></span><button class="btn pri">Importa</button></div><p class="mute small" data-r></p></form>`,{wide:true});
   fillListSelects(m.el);const f=$('form',m.el);
   f.onsubmit=async e=>{e.preventDefault();const items=parseDeck($('textarea',f).value);const out=$('[data-r]',f);if(!items.length){out.textContent='Nessuna riga valida.';return;}
-    const btn=$('button.pri',f);btn.disabled=true;const lid=$('.listSel',f).value;let ok=0;const miss=[];
+    const btn=$('button.pri',f);btn.disabled=true;const lid=$('.listSel',f).value;let ok=0,netErr='';const miss=[],unchecked=[];
     for(let i=0;i<items.length;i+=75){const part=items.slice(i,i+75);out.textContent=`Cerco ${Math.min(i+75,items.length)}/${items.length}…`;
       try{const r=await sfGet('/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:part.map(p=>p.id)})});
         const useL=$('[data-lp]',f)?.checked?S.prefs.lang:'';
         for(const p of part){let c=r.data.find(c=>matchCard(c,p));if(c){if(useL&&!(p.id.set&&p.id.collector_number)){out.textContent=`Cerco la stampa in ${LANGN[useL]}: ${c.name}…`;c=await localPrint(c,useL);}
           await addToList(lid,sfEntry(c),p.qty,true);ok+=p.qty;}else miss.push(p.line);}}
-      catch(err){part.forEach(p=>miss.push(p.line));out.textContent=sfErr(err);}
+      catch(err){part.forEach(p=>unchecked.push(p.line));netErr=sfErr(err);out.textContent=netErr;}
       if(i+75<items.length)await sleep(550);}
     let tk=0;if($('[data-tk]',f).checked){out.textContent='Aggiungo le pedine collegate…';tk=await addRelatedTokens(lid,true);}
-    refreshLists();btn.disabled=false;out.innerHTML=`Aggiunte <b>${ok}</b> carte${tk?` e ${tk} pedine`:''}.${miss.length?`<br>Non trovate (${miss.length}): ${esc(miss.join(' · '))}`:''}`;toast(`Importate ${ok} carte`,'ok');};};
-const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’']/g,"'").trim();
+    refreshLists();btn.disabled=false;
+    out.innerHTML=esc(T('Aggiunte {} carte',ok))+(tk?esc(T(' e {} pedine',tk)):'')+'.'+(miss.length?'<br>'+esc(T('Non trovate ({}):',miss.length))+' '+esc(miss.join(' · ')):'')
+      +(unchecked.length?`<br><span style="color:var(--bad)">${esc(T('Scryfall non ha risposto ({}): {} righe non controllate, riprova più tardi:',netErr,unchecked.length))} ${esc(unchecked.join(' · '))}</span>`:'');
+    toast(unchecked.length?T('Importate {} carte; {} righe non controllate perché Scryfall non ha risposto',ok,unchecked.length):T('Importate {} carte',ok),unchecked.length?'bad':'ok');};};
+const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’']/g,"'").replace(/\s+/g,' ').trim();
 function matchCard(c,p){if(p.id.set&&p.id.collector_number)return c.set===p.id.set&&String(c.collector_number)===String(p.id.collector_number);
   const n=nrm(p.name);const okN=nrm(c.name)===n||nrm(c.name.split(' // ')[0])===n||(c.card_faces||[]).some(f=>nrm(f.name)===n);return okN&&(!p.id.set||c.set===p.id.set);}
 function parseDeck(t){const out=[];for(let line of t.split(/\r?\n/)){line=line.trim();if(!line||/^(\/\/|#)/.test(line)||/^(deck|sideboard|commander|companion|maybeboard|mazzo|about|name .*)\s*:?$/i.test(line))continue;
-  let qty=1,rest=line;const m=line.match(/^(\d+)\s*x?\s+(.+)$/i);if(m){qty=+m[1];rest=m[2];}
-  rest=rest.replace(/\s+\*[A-Z]+\*\s*$/i,'').replace(/\s+#\S+$/,'').trim();
-  const s=rest.match(/^(.*?)\s+\(([A-Za-z0-9]{2,6})\)(?:\s+(\S+))?$/);let id,name=rest;
+  line=line.replace(/^SB:\s*/i,'');/* riga di sideboard nei formati MTGO/Arena */
+  let qty=1,rest=line;const m=line.match(/^(\d+)\s*x?\s+(.+)$/i);if(m){if(+m[1]===0)continue;qty=toQty(m[1]);rest=m[2];}
+  rest=rest.replace(/\s+\*[A-Z]+\*\s*$/i,'').replace(/\s+#\S+$/,'').replace(/\s+/g,' ').trim().replace(/^["“”«]+|["“”»]+$/g,'').trim();
+  const s=rest.match(/^(.*?)\s+[(\[]([A-Za-z0-9]{2,6})[)\]](?:\s+(\S+))?$/);let id,name=rest;
   if(s){name=s[1];id=s[3]?{set:s[2].toLowerCase(),collector_number:s[3]}:{name:s[1],set:s[2].toLowerCase()};}else id={name:rest.split(' // ')[0]};
   out.push({qty,id,name,line});}return out;}

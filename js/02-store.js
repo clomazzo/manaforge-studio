@@ -7,6 +7,6 @@ const store={db:null,mem:{cards:new Map(),lists:new Map(),kv:new Map()},
   async get(s,id){if(!this.db)return this.mem[s].get(id);return this.req(s,'readonly',o=>o.get(id));},
   async raw(s,v){if(!this.db){this.mem[s].set(v.id,v);return;}await this.req(s,'readwrite',o=>o.put(v));},
   async rawDel(s,id){if(!this.db){this.mem[s].delete(id);return;}await this.req(s,'readwrite',o=>o.delete(id));},
-  async put(s,v){try{await this.raw(s,v);}catch(e){toast('Salvataggio non riuscito: '+e.message,'bad');throw e;}if(typeof syncTouch==='function')syncTouch(s,v.id,false);},
+  async put(s,v){try{await this.raw(s,v);}catch(e){toast('Salvataggio non riuscito: '+e.message,'bad');try{e._shown=true;}catch(_){}throw e;}if(typeof syncTouch==='function')syncTouch(s,v.id,false);},
   async del(s,id){await this.rawDel(s,id);if(typeof syncTouch==='function')syncTouch(s,id,true);}
 };
