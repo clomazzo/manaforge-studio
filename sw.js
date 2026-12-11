@@ -1,5 +1,5 @@
 // ManaForge Studio — service worker: app disponibile offline e immagini di Scryfall in cache.
-const VERSION = 'mfs-1.3.3';
+const VERSION = 'mfs-1.3.4';
 // le immagini png di Scryfall pesano circa 1 MB: la cache resta sotto qualche centinaio di MB
 // per non togliere spazio all'archivio delle carte (stessa quota del browser)
 const IMG = 'mfs-img', FONT = 'mfs-font', MAX_IMG = 300, MAX_FONT = 60;

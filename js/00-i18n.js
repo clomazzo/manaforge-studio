@@ -613,7 +613,7 @@ const I18N={
 "Riapri":"Reopen",
 "Crea la lista da stampare":"Create the list to print",
 "Creata la lista «{}»: la trovi in Stampa proxy":"Created the list “{}”: you'll find it in Print proxies",
-"carte Magic & proxy · v1.1":"Magic cards & proxies · v1.1",
+"carte Magic & proxy · v1.2":"Magic cards & proxies · v1.2",
 "Creatura — Drago":"Creature — Dragon",
 "Nome Artista":"Artist Name",
 "Soffio Rovente":"Searing Breath",
