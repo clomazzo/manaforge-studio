@@ -5,8 +5,12 @@ async function saveList(l){l.updated=Date.now();await store.put('lists',l);}
 async function ensureList(){if(!S.lists.length){const l={id:S.lists.some(x=>x.id==='default')?uid():'default',name:T('Da stampare'),entries:[],created:Date.now()};S.lists.push(l);await saveList(l);}if(!S.lists.some(l=>l.id===S.cur))S.cur=S.lists[0].id;}
 function fillListSelects(root=document){$$('.listSel',root).forEach(s=>{s.dataset.noi18n='';s.innerHTML=S.lists.map(l=>`<option value="${esc(l.id)}">${esc(l.name)} (${l.entries.reduce((a,e)=>a+toQty(e.qty),0)})</option>`).join('');s.value=S.cur;});}
 document.addEventListener('change',e=>{if(e.target.classList.contains('listSel')){S.cur=e.target.value;store.put('kv',{id:'cur',v:S.cur}).catch(()=>{});refreshLists();}});
-async function addToList(lid,entry,qty=1,quiet){const l=S.lists.find(x=>x.id===lid)||curList();const key=entry.kind==='sf'?'sf:'+entry.sfId:entry.kind==='img'?'img:'+entry.imgId:entry.kind==='repo'?'repo:'+entry.repoId+':'+entry.cardId:'c:'+entry.cardId;
-  qty=toQty(qty);const ex=l.entries.find(e=>e.key===key);if(ex){ex.qty=toQty(ex.qty+qty);if(entry.name)ex.name=entry.name;}else l.entries.push({...entry,key,uid:uid(),qty});
+const entryKey=entry=>entry.kind==='sf'?'sf:'+entry.sfId:entry.kind==='img'?'img:'+entry.imgId:entry.kind==='repo'?'repo:'+entry.repoId+':'+entry.cardId:'c:'+entry.cardId;
+function putEntry(l,entry,qty){const key=entryKey(entry);qty=toQty(qty);const ex=l.entries.find(e=>e.key===key);if(ex){ex.qty=toQty(ex.qty+qty);if(entry.name)ex.name=entry.name;}else l.entries.push({...entry,key,uid:uid(),qty});}
+/* molte carte insieme (es. un set intero): un solo salvataggio della lista */
+async function addManyToList(lid,entries){const l=S.lists.find(x=>x.id===lid)||curList();for(const e of entries)putEntry(l,e,1);await saveList(l);return l;}
+async function addToList(lid,entry,qty=1,quiet){const l=S.lists.find(x=>x.id===lid)||curList();
+  putEntry(l,entry,qty);
   await saveList(l);if(!quiet){refreshLists();toast(`${entry.name} → «${l.name}»`,'ok');}}
 /* proxy da immagine (link o file) */
 let impSrc='';

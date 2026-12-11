@@ -21,7 +21,7 @@
 </head>
 <body>
 <header>
-  <div class="logo">ManaForge Studio<small>carte Magic &amp; proxy · v1.2</small></div>
+  <div class="logo">ManaForge Studio<small>carte Magic &amp; proxy · v1.3</small></div>
   <nav>
     <a href="#editor" data-v="editor">Editor</a>
     <a href="#scryfall" data-v="scryfall">Database Scryfall</a>
@@ -225,8 +225,9 @@
       <select id="sfUnique" class="in"><option value="cards">Una per carta</option><option value="prints">Tutte le stampe</option><option value="art">Illustrazioni diverse</option></select>
       <select id="sfOrder" class="in"><option value="name">Nome</option><option value="released">Data</option><option value="set">Espansione</option><option value="rarity">Rarità</option><option value="edhrec">Popolarità EDH</option><option value="cmc">Valore di mana</option></select>
       <button class="btn pri">Cerca</button>
+      <button type="button" class="btn" id="sfSetBtn" title="Sfoglia i set di Scryfall, comprese le Secret Lair">Set…</button>
     </form>
-    <div class="row"><span class="mute small">Aggiungi a:</span><select class="in sm listSel" id="sfList" style="width:auto"></select><button type="button" class="btn sm" id="deckBtn">Importa una lista di carte (decklist)…</button></div>
+    <div class="row"><span class="mute small">Aggiungi a:</span><select class="in sm listSel" id="sfList" style="width:auto"></select><button type="button" class="btn sm" id="deckBtn">Importa una lista di carte (decklist)…</button><button type="button" class="btn sm" id="sfAddAll" hidden>Aggiungi tutti i risultati</button></div>
   </div>
   <div id="fileWarn" class="panel" hidden style="border-color:var(--bad);margin-bottom:14px"><b>ManaForge Studio è aperta come file, e Scryfall in questo modo rifiuta le richieste.</b><br>
     Avviala con <b>avvia-forgia.bat</b> (Windows) o <b>avvia-forgia.command</b> (Mac), che trovi accanto a questo file: si apre all'indirizzo <code>http://localhost:8765/forgia.html</code> e la ricerca funziona.

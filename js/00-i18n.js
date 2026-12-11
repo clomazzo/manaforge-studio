@@ -613,7 +613,7 @@ const I18N={
 "Riapri":"Reopen",
 "Crea la lista da stampare":"Create the list to print",
 "Creata la lista «{}»: la trovi in Stampa proxy":"Created the list “{}”: you'll find it in Print proxies",
-"carte Magic & proxy · v1.2":"Magic cards & proxies · v1.2",
+"carte Magic & proxy · v1.3":"Magic cards & proxies · v1.3",
 "Creatura — Drago":"Creature — Dragon",
 "Nome Artista":"Artist Name",
 "Soffio Rovente":"Searing Breath",
@@ -735,7 +735,23 @@ const I18N={
 "{} carte personali non sono incluse: le loro immagini sono solo su questo dispositivo. Pubblicale dalla sezione Community per condividerle.":"{} custom cards are not included: their images exist only on this device. Publish them from the Community section to share them.",
 "La busta è vuota: indica almeno una carta tra comuni, non comuni e rare":"The booster is empty: set at least one card among commons, uncommons and rares",
 "ATTENZIONE: alla scala {}% la carta non entra nel foglio":"WARNING: at {}% scale the card does not fit on the sheet",
-"Alla scala {}% la carta non entra nel foglio: riduci la scala o scegli un foglio più grande.":"At {}% scale the card does not fit on the sheet: lower the scale or choose a larger sheet."
+"Alla scala {}% la carta non entra nel foglio: riduci la scala o scegli un foglio più grande.":"At {}% scale the card does not fit on the sheet: lower the scale or choose a larger sheet.",
+"Set…":"Sets…",
+"Sfoglia i set di Scryfall, comprese le Secret Lair":"Browse Scryfall sets, Secret Lair included",
+"Aggiungi tutti i risultati":"Add all results",
+"Troppi risultati ({}): restringi la ricerca, al massimo {} carte alla volta.":"Too many results ({}): narrow the search, at most {} cards at a time.",
+"Aggiungere {} carte a «{}»?":"Add {} cards to “{}”?",
+"Carico… {}/{}":"Loading… {}/{}",
+"La ricerca è cambiata: aggiunta annullata":"The search changed: adding cancelled",
+"Aggiunte {} carte su {}: Scryfall non ha risposto per le altre, riprova.":"Added {} of {} cards: Scryfall did not answer for the others, try again.",
+"{} carte aggiunte a «{}»":"{} cards added to “{}”",
+"Scegli un set":"Choose a set",
+"Nome o sigla del set, es. Modern Horizons o mh3":"Set name or code, e.g. Modern Horizons or mh3",
+"Tutti":"All",
+"Espansioni":"Expansions",
+"Carico i set…":"Loading sets…",
+"Nessun set trovato.":"No set found.",
+"Scegliendo un set la ricerca mostra tutte le stampe, in ordine di numero di collezione.":"Choosing a set shows all its printings, in collector number order."
 };
 const I18N_N=new Map(),I18N_P=[];
 const _n=s=>String(s).replace(/\s+/g,' ').trim();

@@ -20,7 +20,7 @@ Funziona nel browser, si installa come app (Chrome, Edge, Safari su iPhone/iPad)
 - Su iPad e telefono: anteprima sempre visibile, pizzico per lo zoom dell'illustrazione, controlli più grandi.
 
 **Carte e liste**
-- Database Scryfall con sintassi completa, pedine, emblemi, lingua preferita delle stampe, popup grande per scegliere la stampa, import di decklist.
+- Database Scryfall con sintassi completa, pedine, emblemi, lingua preferita delle stampe, popup grande per scegliere la stampa, import di decklist, scelta di un set intero (Secret Lair comprese) e «Aggiungi tutti i risultati» a una lista.
 - Pedine collegate aggiunte automaticamente.
 - Community: import di repository di carte custom (JSON compatibile con Scryfall/Deckmeister) e pubblicazione delle proprie carte come `repo.json` + immagini.
 - Proxy da immagine (link, file o Ctrl+V), con collegamenti a MTG.Design, MTG:Nexus, PlaneSculptors e TappedOut.
