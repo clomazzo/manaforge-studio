@@ -12,6 +12,13 @@ export const JACE = base('a002', 'Jace, Test Mage', {mana_cost: '{2}{U}{U}', cmc
 export const DFC = (() => { const c = base('a003', 'Delver of Secrets // Insectile Aberration', {layout: 'transform', colors: ['U'], color_identity: ['U'], type_line: 'Creature — Human Wizard // Creature — Human Insect'}); delete c.image_uris; delete c.mana_cost; delete c.oracle_text;
   c.card_faces = [{name: 'Delver of Secrets', mana_cost: '{U}', type_line: 'Creature — Human Wizard', oracle_text: 'At the beginning of your upkeep, look at the top card.', power: '1', toughness: '1', colors: ['U'], image_uris: img('f1')}, {name: 'Insectile Aberration', mana_cost: '', type_line: 'Creature — Human Insect', oracle_text: 'Flying', power: '3', toughness: '2', image_uris: img('f2')}]; return c; })();
 export const ALL = [BOLT, JACE, DFC, KRENKO];
+const setIcon = c => `https://svgs.scryfall.io/sets/${c}.svg`;
+export const SETS = [
+  {object: 'set', code: 'tst', name: 'Test Set', set_type: 'expansion', released_at: '2020-01-01', card_count: 4, digital: false, icon_svg_uri: setIcon('tst')},
+  {object: 'set', code: 'sld', name: 'Secret Lair Drop', set_type: 'box', released_at: '2019-12-02', card_count: 1500, digital: false, icon_svg_uri: setIcon('sld')},
+  {object: 'set', code: 'cmm', name: 'Commander Masters', set_type: 'masters', released_at: '2023-08-04', card_count: 400, digital: false, icon_svg_uri: setIcon('cmm')},
+  {object: 'set', code: 'ydig', name: 'Alchemy Digitale', set_type: 'alchemy', released_at: '2024-01-01', card_count: 30, digital: true, icon_svg_uri: setIcon('ydig')},
+  {object: 'set', code: 'emp', name: 'Set vuoto', set_type: 'promo', released_at: '2024-02-01', card_count: 0, digital: false}];
 export const REPO = {repo_name: 'Test Customs', data: [
   {name: 'Maneki-Neko', type: 'custom', id: '1', image_uris: {large: 'img/1.png'}, mana_cost: '{R}{RW}{W}', cmc: 3, type_line: 'Creature — Cat Spirit', oracle_text: 'Haste', power: '1', toughness: '1', colors: ['R', 'W']},
   {name: 'Sinkou // Flaming Smite', type: 'custom', id: '2', image_uris: {large: 'https://repo.example/community/img/2.png'}, card_faces: [{name: 'Sinkou', mana_cost: '{2}{R}', type_line: 'Creature — Dragon', oracle_text: 'Flying', power: '3', toughness: '3'}, {name: 'Flaming Smite', mana_cost: '{R}', type_line: 'Instant — Adventure', oracle_text: 'Deal 2.'}]},
@@ -39,6 +46,7 @@ export async function mockNetwork(page, log = []) {
         return json(route, {object: 'list', data, not_found: nf});
       }
       if (u.pathname === '/cards/collection' && false) {}
+      if (u.pathname === '/sets') return json(route, {object: 'list', data: SETS});
       const one = [...ALL, TOKEN, BOLT_IT].find(c => u.pathname === '/cards/' + c.id);
       if (one) return json(route, one);
       return json(route, {object: 'error', details: 'not found'}, 404);

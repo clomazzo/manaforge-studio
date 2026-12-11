@@ -18,18 +18,46 @@ async function sfSearch(more){
   const info=$('#sfInfo'),seq=more?sfSearch.seq:(sfSearch.seq=(sfSearch.seq||0)+1);if(more&&sfSearch.busy)return;sfSearch.busy=!!more;try{let r;
     if(more&&S.sfNext)r=await sfGet(S.sfNext);
     else if(more)return;
-    else{let q=$('#sfQ').value.trim();const kind=$('#sfKind').value;if(!q&&kind!=='tokens')return;info.textContent='Cerco…';$('#sfGrid').innerHTML='';S.sf=[];
+    else{let q=$('#sfQ').value.trim();const kind=$('#sfKind').value;if(!q&&kind!=='tokens')return;info.textContent='Cerco…';$('#sfGrid').innerHTML='';S.sf=[];S.sfTotal=0;$('#sfAddAll').hidden=true;
       if(kind==='tokens'&&!/\b(t|type):token\b/i.test(q))q=(q?q+' ':'')+'t:token';
       const L=S.prefs.lang,url=qq=>`/cards/search?q=${encodeURIComponent(qq)}&unique=${$('#sfUnique').value}&order=${$('#sfOrder').value}&include_multilingual=${/lang:/.test(qq)}&include_extras=${kind!=='cards'}`;
       S.sfNote='';if(L&&!/\blang:/i.test(q)){try{r=await sfGet(url(q+' lang:'+L));}catch(e){if(e.status!==404)throw e;S.sfNote=`Nessuna stampa in ${LANGN[L]}: mostro tutte. `;}}
       if(!r)r=await sfGet(url(q));}
     if(seq!==sfSearch.seq)return;
-    const start=S.sf.length;S.sf.push(...r.data);S.sfNext=r.has_more?r.next_page:null;
+    const start=S.sf.length;S.sf.push(...r.data);S.sfNext=r.has_more?r.next_page:null;S.sfTotal=r.total_cards||S.sf.length;$('#sfAddAll').hidden=!S.sf.length;
     $('#sfGrid').insertAdjacentHTML('beforeend',sfTiles(r.data,start));
     info.textContent=(S.sfNote||'')+T('{} risultati',r.total_cards)+(S.sf.length<r.total_cards?T(' · mostrati {}',S.sf.length):'')+T('. Clicca una carta per dettagli, stampe alternative e modifica.');
     $('#sfMore').hidden=!S.sfNext;}
-  catch(e){if(seq===sfSearch.seq){info.textContent=sfErr(e);$('#sfMore').hidden=true;}}
+  catch(e){if(seq===sfSearch.seq){info.textContent=sfErr(e);$('#sfMore').hidden=true;if(!more)$('#sfAddAll').hidden=true;}}
   finally{if(more)sfSearch.busy=false;}}
+/* tutti i risultati della ricerca in una lista, caricando anche le pagine che mancano */
+const SF_ALL_MAX=2000;
+$('#sfAddAll').onclick=async()=>{const seq=sfSearch.seq,total=S.sfTotal||S.sf.length,l=S.lists.find(x=>x.id===$('#sfList').value)||curList();
+  if(total>SF_ALL_MAX)return toast(T('Troppi risultati ({}): restringi la ricerca, al massimo {} carte alla volta.',total,SF_ALL_MAX),'bad');
+  if(!(await confirmBox(T('Aggiungere {} carte a «{}»?',total,l.name),T('Aggiungi'))))return;
+  const b=$('#sfAddAll');b.disabled=true;
+  try{while(S.sfNext&&seq===sfSearch.seq){const n=S.sf.length;b.textContent=T('Carico… {}/{}',n,total);await sfSearch(true);if(S.sf.length===n)break;}
+    if(seq!==sfSearch.seq)return toast('La ricerca è cambiata: aggiunta annullata','bad');
+    await addManyToList(l.id,S.sf.map(sfEntry));refreshLists();
+    if(S.sfNext)toast(T('Aggiunte {} carte su {}: Scryfall non ha risposto per le altre, riprova.',S.sf.length,total),'bad');
+    else toast(T('{} carte aggiunte a «{}»',S.sf.length,l.name),'ok');}
+  finally{b.disabled=false;b.textContent=T('Aggiungi tutti i risultati');}};
+/* scelta di un set intero (espansioni, Secret Lair, Commander…) */
+let SF_SETS=null;
+async function sfSets(){if(SF_SETS)return SF_SETS;const r=await sfGet('/sets');
+  return SF_SETS=(Array.isArray(r?.data)?r.data:[]).filter(s=>s&&typeof s.code==='string'&&!s.digital&&s.card_count>0).sort((a,b)=>String(b.released_at||'').localeCompare(String(a.released_at||'')));}
+const SET_GROUPS=[['','Tutti'],['main','Espansioni'],['sl','Secret Lair'],['cmd','Commander'],['mst','Masters'],['other','Altro']];
+const setGroup=s=>/secret lair/i.test(s.name||'')?'sl':['core','expansion'].includes(s.set_type)?'main':s.set_type==='commander'?'cmd':s.set_type==='masters'?'mst':'other';
+$('#sfSetBtn').onclick=async()=>{
+  const m=modal(`<h3>Scegli un set</h3><input class="in" style="width:100%" data-q placeholder="Nome o sigla del set, es. Modern Horizons o mh3"><div class="row" style="margin-top:8px;gap:4px">${SET_GROUPS.map(([k,v],i)=>`<button type="button" class="btn sm${i?' ghost':''}" data-gk="${k}">${esc(T(v))}</button>`).join('')}</div><div class="setlist" data-list><p class="mute">Carico i set…</p></div><p class="small mute">Scegliendo un set la ricerca mostra tutte le stampe, in ordine di numero di collezione.</p>`,{wide:true});
+  let sets;try{sets=await sfSets();}catch(e){$('[data-list]',m.el).innerHTML=`<p style="color:var(--bad)">${esc(sfErr(e))}</p>`;return;}
+  let g='';const box=$('[data-list]',m.el),q=$('[data-q]',m.el);
+  const draw=()=>{const t=nrm(q.value),L=sets.filter(s=>(!g||setGroup(s)===g)&&(!t||nrm(s.name).includes(t)||s.code.toLowerCase()===t));
+    box.innerHTML=L.length?L.slice(0,400).map(s=>{const ic=webUrl(s.icon_svg_uri);return `<button type="button" class="setrow" data-code="${esc(s.code)}" data-noi18n>${ic?`<img src="${esc(ic)}" alt="" loading="lazy">`:'<i></i>'}<b>${esc(s.name)}</b><span class="mute small">${esc(s.code.toUpperCase())} · ${esc(String(s.released_at||'').slice(0,4))} · ${esc(T('{} carte',s.card_count))}</span></button>`;}).join(''):`<p class="mute">${esc(T('Nessun set trovato.'))}</p>`;};
+  q.oninput=draw;draw();q.focus();
+  $$('[data-gk]',m.el).forEach(b=>b.onclick=()=>{g=b.dataset.gk;$$('[data-gk]',m.el).forEach(x=>x.classList.toggle('ghost',x!==b));draw();});
+  box.onclick=e=>{const b=e.target.closest('[data-code]');if(!b)return;const s=sets.find(x=>x.code===b.dataset.code);if(!s)return;m.close();
+    $('#sfQ').value='set:'+s.code;$('#sfUnique').value='prints';$('#sfOrder').value='set';$('#sfKind').value=['token','memorabilia'].includes(s.set_type)?'all':'cards';sfSearch(false);};};
 $('#sfLang').innerHTML=LANGS.map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 $('#sfLang').onchange=e=>{S.prefs.lang=e.target.value;savePrefs();if($('#sfQ').value.trim())sfSearch(false);};
 $('#sfForm').onsubmit=e=>{e.preventDefault();sfSearch(false);};
