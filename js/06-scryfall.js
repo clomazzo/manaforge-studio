@@ -18,7 +18,7 @@ async function sfSearch(more){
   const info=$('#sfInfo'),seq=more?sfSearch.seq:(sfSearch.seq=(sfSearch.seq||0)+1);if(more&&sfSearch.busy)return;sfSearch.busy=!!more;try{let r;
     if(more&&S.sfNext)r=await sfGet(S.sfNext);
     else if(more)return;
-    else{let q=$('#sfQ').value.trim();const kind=$('#sfKind').value;if(!q&&kind!=='tokens')return;info.textContent='Cerco…';$('#sfGrid').innerHTML='';S.sf=[];S.sfTotal=0;$('#sfAddAll').hidden=true;
+    else{let q=$('#sfQ').value.trim();const kind=$('#sfKind').value;if(kind==='sets')return sfSetSearch(q,seq);if(!q&&kind!=='tokens')return;info.textContent='Cerco…';$('#sfGrid').innerHTML='';S.sf=[];S.sfTotal=0;$('#sfAddAll').hidden=true;
       if(kind==='tokens'&&!/\b(t|type):token\b/i.test(q))q=(q?q+' ':'')+'t:token';
       const L=S.prefs.lang,url=qq=>`/cards/search?q=${encodeURIComponent(qq)}&unique=${$('#sfUnique').value}&order=${$('#sfOrder').value}&include_multilingual=${/lang:/.test(qq)}&include_extras=${kind!=='cards'}`;
       S.sfNote='';if(L&&!/\blang:/i.test(q)){try{r=await sfGet(url(q+' lang:'+L));}catch(e){if(e.status!==404)throw e;S.sfNote=`Nessuna stampa in ${LANGN[L]}: mostro tutte. `;}}
@@ -46,25 +46,48 @@ $('#sfAddAll').onclick=async()=>{const seq=sfSearch.seq,total=S.sfTotal||S.sf.le
 let SF_SETS=null;
 async function sfSets(){if(SF_SETS)return SF_SETS;const r=await sfGet('/sets');
   return SF_SETS=(Array.isArray(r?.data)?r.data:[]).filter(s=>s&&typeof s.code==='string'&&!s.digital&&s.card_count>0).sort((a,b)=>String(b.released_at||'').localeCompare(String(a.released_at||'')));}
-const SET_GROUPS=[['','Tutti'],['main','Espansioni'],['sl','Secret Lair'],['cmd','Commander'],['mst','Masters'],['other','Altro']];
-const setGroup=s=>/secret lair/i.test(s.name||'')?'sl':['core','expansion'].includes(s.set_type)?'main':s.set_type==='commander'?'cmd':s.set_type==='masters'?'mst':'other';
-$('#sfSetBtn').onclick=async()=>{
-  const m=modal(`<h3>Scegli un set</h3><input class="in" style="width:100%" data-q placeholder="Nome o sigla del set, es. Modern Horizons o mh3"><div class="row" style="margin-top:8px;gap:4px">${SET_GROUPS.map(([k,v],i)=>`<button type="button" class="btn sm${i?' ghost':''}" data-gk="${k}">${esc(T(v))}</button>`).join('')}</div><div class="setlist" data-list><p class="mute">Carico i set…</p></div><p class="small mute">Scegliendo un set la ricerca mostra tutte le stampe, in ordine di numero di collezione.</p>`,{wide:true});
-  let sets;try{sets=await sfSets();}catch(e){$('[data-list]',m.el).innerHTML=`<p style="color:var(--bad)">${esc(sfErr(e))}</p>`;return;}
-  let g='';const box=$('[data-list]',m.el),q=$('[data-q]',m.el);
-  const draw=()=>{const t=nrm(q.value),L=sets.filter(s=>(!g||setGroup(s)===g)&&(!t||nrm(s.name).includes(t)||s.code.toLowerCase()===t));
-    box.innerHTML=L.length?L.slice(0,400).map(s=>{const ic=webUrl(s.icon_svg_uri);return `<button type="button" class="setrow" data-code="${esc(s.code)}" data-noi18n>${ic?`<img src="${esc(ic)}" alt="" loading="lazy">`:'<i></i>'}<b>${esc(s.name)}</b><span class="mute small">${esc(s.code.toUpperCase())} · ${esc(String(s.released_at||'').slice(0,4))} · ${esc(T('{} carte',s.card_count))}</span></button>`;}).join(''):`<p class="mute">${esc(T('Nessun set trovato.'))}</p>`;};
-  q.oninput=draw;draw();q.focus();
-  $$('[data-gk]',m.el).forEach(b=>b.onclick=()=>{g=b.dataset.gk;$$('[data-gk]',m.el).forEach(x=>x.classList.toggle('ghost',x!==b));draw();});
-  box.onclick=e=>{const b=e.target.closest('[data-code]');if(!b)return;const s=sets.find(x=>x.code===b.dataset.code);if(!s)return;m.close();
-    $('#sfQ').value='set:'+s.code;$('#sfUnique').value='prints';$('#sfOrder').value='set';$('#sfKind').value=['token','memorabilia'].includes(s.set_type)?'all':'cards';sfSearch(false);};};
+/* set e drop Secret Lair: Scryfall mette tutti i drop nel set SLD senza nome; i nomi (e i Superdrop) vengono
+   da data/sld-drops.json, generato da MTGJSON con scripts/build-sld-drops.mjs */
+let SLD_DROPS=null;
+const SLD_ID=/^[0-9a-z-]{1,40}$/i,SLD_DATE=/^\d{4}-\d{2}-\d{2}$/;
+async function sldDrops(){if(SLD_DROPS)return SLD_DROPS;const r=await fetch('data/sld-drops.json');if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();
+  return SLD_DROPS=(Array.isArray(j?.drops)?j.drops:[]).map(d=>isObj(d)&&{n:str(d.n,200),d:SLD_DATE.test(d.d)?d.d:'',s:str(d.s,200),ids:(Array.isArray(d.ids)?d.ids:[]).filter(x=>typeof x==='string'&&SLD_ID.test(x)).slice(0,500)}).filter(d=>d&&d.n&&d.ids.length);}
+const words=s=>nrm(s).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+async function sfSetSearch(q,seq){
+  const info=$('#sfInfo');info.textContent=T('Cerco tra set e drop…');$('#sfMore').hidden=true;$('#sfAddAll').hidden=true;
+  let sets=[],drops=[],err='';
+  const [a,b]=await Promise.allSettled([sfSets(),sldDrops()]);if(seq!==sfSearch.seq)return;
+  if(a.status==='fulfilled')sets=a.value;else err=sfErr(a.reason);
+  if(b.status==='fulfilled')drops=b.value;else err=(err?err+' ':'')+T('Elenco dei drop Secret Lair non disponibile:')+' '+(b.reason?.message||b.reason);
+  const sldIcon=webUrl(sets.find(x=>x.code==='sld')?.icon_svg_uri)||'';
+  const sup=new Map();for(const d of drops)if(d.s){const k=d.s+'|'+d.d;if(!sup.has(k))sup.set(k,{t:'super',name:d.s,date:d.d,drops:[],ids:[]});const x=sup.get(k);x.drops.push(d.n);x.ids.push(...d.ids);}
+  const all=[...sets.map(x=>({t:'set',name:x.name,code:x.code,date:String(x.released_at||''),count:x.card_count,icon:webUrl(x.icon_svg_uri)||'',kind:x.set_type})),
+    ...[...sup.values()].map(x=>({...x,count:x.ids.length,icon:sldIcon})),...drops.map(d=>({t:'drop',name:d.n,sup:d.s,date:d.d,ids:d.ids,count:d.ids.length,icon:sldIcon}))];
+  const w=words(q).split(' ').filter(Boolean),code=q.trim().toLowerCase();
+  const hit=e=>{if(e.t==='set'&&e.code.toLowerCase()===code)return 3;const h=' '+words(e.name+' '+(e.t==='set'?e.code:'')+' '+(e.sup||'')+' '+(e.drops||[]).join(' '))+' ';
+    if(!w.every(x=>h.includes(x)))return 0;return words(e.name)===w.join(' ')?2:1;};
+  const L=(w.length?all.map(e=>[hit(e),e]).filter(x=>x[0]).sort((x,y)=>y[0]-x[0]||y[1].date.localeCompare(x[1].date)).map(x=>x[1]):all.sort((x,y)=>y.date.localeCompare(x.date))).slice(0,200);
+  S.sfPick=L;S.sf=[];S.sfNext=null;S.sfTotal=0;
+  const label={set:'Set',super:'Superdrop Secret Lair',drop:'Drop Secret Lair'};
+  $('#sfGrid').innerHTML=L.length?`<div class="setlist" style="grid-column:1/-1">${L.map((e,i)=>`<button type="button" class="setrow" data-pick="${i}">${e.icon?`<img src="${esc(e.icon)}" alt="" loading="lazy">`:'<i></i>'}<b data-noi18n>${esc(e.name)}</b><span class="mute small">${esc(T(label[e.t]))}${e.t==='set'?' <span data-noi18n>'+esc(e.code.toUpperCase())+'</span>':''}${e.t==='drop'&&e.sup?' · <span data-noi18n>'+esc(e.sup)+'</span>':''}${e.t==='super'?' · '+esc(T('{} drop',e.drops.length)):''} · ${esc(e.date.slice(0,4)||'?')} · ${esc(T('{} carte',e.count))}</span></button>`).join('')}</div>`:'';
+  info.textContent=(err?err+' ':'')+(L.length?T('{} set e drop trovati: scegline uno per vederne le carte.',L.length):T('Nessun set o drop trovato.'));}
+/* carte di un drop o Superdrop: le stampe esatte, dagli id Scryfall */
+async function sfShowIds(e){const seq=sfSearch.seq=(sfSearch.seq||0)+1,info=$('#sfInfo');info.textContent=T('Carico le carte di «{}»…',e.name);$('#sfGrid').innerHTML='';S.sf=[];S.sfNext=null;
+  const found=[];try{for(let i=0;i<e.ids.length;i+=75){const r=await sfGet('/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:e.ids.slice(i,i+75).map(id=>({id}))})});if(seq!==sfSearch.seq)return;found.push(...(r.data||[]));}}
+  catch(err){if(seq===sfSearch.seq)info.textContent=sfErr(err);return;}
+  const num=c=>parseInt(String(c.collector_number).replace(/\D/g,''))||0;found.sort((a,b)=>num(a)-num(b));
+  S.sf=found;S.sfTotal=found.length;$('#sfGrid').innerHTML=sfTiles(found,0);$('#sfAddAll').hidden=!found.length;$('#sfMore').hidden=true;
+  info.textContent=T('«{}»: {} carte.',e.name,found.length)+(found.length<e.ids.length?' '+T('{} non trovate su Scryfall.',e.ids.length-found.length):'')+' '+T('Clicca una carta per dettagli, stampe alternative e modifica.');}
+function sfPick(e){if(e.t==='set'){$('#sfQ').value='set:'+e.code;$('#sfUnique').value='prints';$('#sfOrder').value='set';$('#sfKind').value=['token','memorabilia'].includes(e.kind)?'all':'cards';sfSearch(false);}
+  else sfShowIds(e);}
 $('#sfLang').innerHTML=LANGS.map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 $('#sfLang').onchange=e=>{S.prefs.lang=e.target.value;savePrefs();if($('#sfQ').value.trim())sfSearch(false);};
 $('#sfForm').onsubmit=e=>{e.preventDefault();sfSearch(false);};
 $('#sfMore').onclick=()=>sfSearch(true);
-let acT=0;$('#sfQ').addEventListener('input',e=>{clearTimeout(acT);const q=e.target.value.trim();if(q.length<2||/[:=<>]/.test(q))return;
+let acT=0;$('#sfQ').addEventListener('input',e=>{clearTimeout(acT);const q=e.target.value.trim();if(q.length<2||/[:=<>]/.test(q)||$('#sfKind').value==='sets')return;
   acT=setTimeout(async()=>{try{const r=await sfGet(`/cards/autocomplete?q=${encodeURIComponent(q)}&include_extras=${$('#sfKind').value!=='cards'}`);$('#sfAc').innerHTML=r.data.map(n=>`<option value="${esc(n)}">`).join('');}catch(e){}},280);});
-$('#sfGrid').addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(a){e.stopPropagation();addToList($('#sfList').value,sfEntry(S.sf[+a.dataset.add]));return;}
+$('#sfKind').addEventListener('change',e=>{if(e.target.value==='sets'){$('#sfAc').innerHTML='';sfSearch(false);}});
+$('#sfGrid').addEventListener('click',e=>{const p=e.target.closest('[data-pick]');if(p){const x=S.sfPick?.[+p.dataset.pick];if(x)sfPick(x);return;}const a=e.target.closest('[data-add]');if(a){e.stopPropagation();addToList($('#sfList').value,sfEntry(S.sf[+a.dataset.add]));return;}
   const t=e.target.closest('.tile');if(t)openSF(S.sf[+t.dataset.i]);});
 $('#sfGrid').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('tile'))openSF(S.sf[+e.target.dataset.i]);});
 function openSF(c){

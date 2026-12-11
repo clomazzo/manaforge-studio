@@ -1,12 +1,13 @@
 {
   "name": "manaforge-studio",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Web app per creare carte Magic personalizzate e stampare proxy",
   "license": "MIT",
   "scripts": {
     "serve": "node tests/server.mjs",
-    "test": "playwright test"
+    "test": "playwright test",
+    "drops": "node scripts/build-sld-drops.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.57.0"

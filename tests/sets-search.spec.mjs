@@ -1,5 +1,6 @@
-// Ricerca per set interi (Secret Lair compresa), «Aggiungi tutti i risultati» e dati salvati con le versioni precedenti.
+// Ricerca di set, drop e Superdrop Secret Lair, «Aggiungi tutti i risultati» e dati salvati con le versioni precedenti.
 import {test, expect} from '@playwright/test';
+import {readFileSync} from 'node:fs';
 import {mockNetwork, trackErrors, ALL} from './mock.mjs';
 
 test.beforeEach(async ({page}) => { await mockNetwork(page); });
@@ -8,39 +9,77 @@ async function go(page, hash) { await page.goto('/index.html#' + hash); await pa
 const GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 const H = {'Access-Control-Allow-Origin': '*'};
 
-test('set: si sceglie un set dall\'elenco, Secret Lair compresa', async ({page}) => {
-  const errs = trackErrors(page);
+const DROPS = {v: 1, drops: [
+  {n: 'Garfield: As Intended', d: '2026-06-16', s: 'Cats Are the Best', ids: ['a001', 'a002']},
+  {n: 'Purr Majesty', d: '2026-06-16', s: 'Cats Are the Best', ids: ['a004']},
+  {n: 'Bitterblossom Dreams', d: '2019-12-02', ids: ['a003']},
+  {n: '<img src=x onerror="window.__pwned=1">', d: 'ieri', ids: ['a001', 'id non valido!']}]};
+const kind = (page, v) => page.evaluate(v => { const s = document.querySelector('#sfKind'); s.value = v; s.dispatchEvent(new Event('change', {bubbles: true})); }, v);
+async function setsPage(page) {
+  await page.route('**/data/sld-drops.json', r => r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(DROPS)}));
   await go(page, 'scryfall');
-  await page.click('#sfSetBtn');
-  const rows = page.locator('.mdl .setrow');
-  // set digitali e set senza carte esclusi; dal più recente
+}
+
+test('set e drop: il nome di un Superdrop scritto nella ricerca trova le sue carte', async ({page}) => {
+  const errs = trackErrors(page);
+  await setsPage(page);
+  await page.fill('#sfQ', 'cats are the best');
+  await kind(page, 'sets');
+  const rows = page.locator('#sfGrid .setrow');
+  await expect(rows.first()).toContainText('Cats Are the Best');
+  await expect(rows.first()).toContainText('Superdrop Secret Lair · 2 drop');
+  await expect(rows.first()).toContainText('3 carte');
+  // anche i singoli drop del Superdrop
   await expect(rows).toHaveCount(3);
-  await expect(rows.first()).toContainText('Commander Masters');
-  await page.click('.mdl [data-gk=sl]');
-  await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText('Secret Lair Drop');
-  await expect(rows.first()).toContainText('SLD');
-  await page.click('.mdl [data-gk=""]');
-  await page.fill('.mdl [data-q]', 'tst');
-  await expect(rows).toHaveCount(1);
-  await page.fill('.mdl [data-q]', 'zzzz');
-  await expect(page.locator('.mdl')).toContainText('Nessun set trovato.');
-  await page.fill('.mdl [data-q]', 'test');
   await rows.first().click();
-  await expect(page.locator('.mdl')).toHaveCount(0);
-  await expect(page.locator('#sfQ')).toHaveValue('set:tst');
-  await expect(page.locator('#sfUnique')).toHaveValue('prints');
-  await expect(page.locator('#sfOrder')).toHaveValue('set');
-  await expect(page.locator('#sfGrid .tile')).toHaveCount(ALL.length);
+  await expect(page.locator('#sfGrid .tile')).toHaveCount(3);
+  await expect(page.locator('#sfInfo')).toContainText('«Cats Are the Best»: 3 carte.');
   await expect(page.locator('#sfAddAll')).toBeVisible();
+  await page.click('#sfAddAll'); await page.click('.mdl [data-o]');
+  await expect.poll(() => page.evaluate(() => curList().entries.length)).toBe(3);
+  expect(await page.evaluate(() => window.__pwned || 0)).toBe(0);
   expect(errs).toEqual([]);
 });
 
-test('set: se Scryfall non risponde l\'elenco dei set lo dice', async ({page}) => {
-  await go(page, 'scryfall');
+test('set e drop: nome di un drop, di un set o sigla; parole in qualsiasi ordine', async ({page}) => {
+  await setsPage(page);
+  await kind(page, 'sets');
+  // ricerca vuota: i più recenti
+  await expect(page.locator('#sfGrid .setrow').first()).toContainText(/Cats Are the Best|Garfield|Purr/);
+  const search = async q => { await page.fill('#sfQ', q); await page.press('#sfQ', 'Enter'); };
+  await search('majesty purr');
+  // il drop e il Superdrop che lo contiene
+  await expect(page.locator('#sfGrid .setrow')).toHaveCount(2);
+  await expect(page.locator('#sfGrid .setrow', {hasText: 'Purr Majesty'})).toContainText('Drop Secret Lair · Cats Are the Best');
+  await search('secret lair');
+  await expect(page.locator('#sfGrid .setrow', {hasText: 'Secret Lair Drop'})).toHaveCount(1);
+  await search('zzzz');
+  await expect(page.locator('#sfInfo')).toContainText('Nessun set o drop trovato.');
+  // un set di Scryfall: si passa alla ricerca delle sue carte
+  await search('tst');
+  await page.locator('#sfGrid .setrow', {hasText: 'Test Set'}).click();
+  await expect(page.locator('#sfQ')).toHaveValue('set:tst');
+  await expect(page.locator('#sfKind')).toHaveValue('cards');
+  await expect(page.locator('#sfUnique')).toHaveValue('prints');
+  await expect(page.locator('#sfGrid .tile')).toHaveCount(ALL.length);
+});
+
+test('set e drop: se Scryfall non risponde i drop si trovano lo stesso', async ({page}) => {
   await page.route('https://api.scryfall.com/sets', r => r.abort('internetdisconnected'));
-  await page.click('#sfSetBtn');
-  await expect(page.locator('.mdl [data-list]')).toContainText('Scryfall non raggiungibile');
+  await setsPage(page);
+  await page.fill('#sfQ', 'garfield');
+  await kind(page, 'sets');
+  await expect(page.locator('#sfGrid .setrow', {hasText: 'Garfield: As Intended'})).toHaveCount(1);
+  await expect(page.locator('#sfInfo')).toContainText('Scryfall non raggiungibile');
+});
+
+test('dati dei drop: il Superdrop «Cats Are the Best» è nell\'elenco generato', async () => {
+  const f = JSON.parse(readFileSync(new URL('../data/sld-drops.json', import.meta.url), 'utf8'));
+  const cats = f.drops.filter(d => d.s === 'Cats Are the Best');
+  expect(cats.map(d => d.n)).toEqual(expect.arrayContaining(['Garfield: As Intended', 'Purr Majesty', 'Cats of Chaos']));
+  expect(cats.flatMap(d => d.ids).length).toBeGreaterThanOrEqual(40);
+  expect(f.drops.every(d => d.n && d.ids.every(id => /^[0-9a-f-]{36}$/.test(id)))).toBe(true);
+  expect(new Set(f.drops.map(d => d.n.toLowerCase().replace(/[^a-z0-9]/g, ''))).size).toBe(f.drops.length);
 });
 
 test('aggiungi tutti: carica le pagine che mancano e salva tutto in una volta', async ({page}) => {

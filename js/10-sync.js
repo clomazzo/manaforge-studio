@@ -74,7 +74,7 @@ $('#syncLink').onclick=async()=>{try{const h=await window.showSaveFilePicker({su
 $('#syncResume').onclick=async()=>{try{if(await SYNC.h.requestPermission({mode:'readwrite'})==='granted'){SYNC.on=true;syncStatus();syncNow();}else toast('Permesso non concesso: la sincronizzazione resta in pausa.','bad');}catch(e){toast('Permesso non concesso: la sincronizzazione resta in pausa.','bad');}};
 $('#syncNow').onclick=()=>syncNow();
 $('#syncOff').onclick=async()=>{if(!(await confirmBox('Scollegare il file di sincronizzazione? I dati restano sia qui sia nel file.','Scollega')))return;SYNC.h=null;SYNC.on=false;await store.rawDel('kv','synch');syncStatus();};
-window.ManaForge={version:'1.3.0',syncWith:async h=>{SYNC.h=h;SYNC.on=true;SYNC.dirty=true;SYNC.mod=0;SYNC.base={ids:{},lists:{}};await syncNow();return $('#syncStatus').textContent;}};
+window.ManaForge={version:'1.4.0',syncWith:async h=>{SYNC.h=h;SYNC.on=true;SYNC.dirty=true;SYNC.mod=0;SYNC.base={ids:{},lists:{}};await syncNow();return $('#syncStatus').textContent;}};
 async function syncStart(){syncStatus();if(!SYNC.h)return;try{if(await SYNC.h.queryPermission({mode:'readwrite'})==='granted'){SYNC.on=true;syncStatus();syncNow();}}catch(e){}syncStatus();}
 setInterval(()=>{if(SYNC.on&&document.visibilityState==='visible')syncNow();},60000);
 addEventListener('focus',()=>{if(SYNC.on)syncNow();});
